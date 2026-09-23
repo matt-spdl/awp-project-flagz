@@ -1,40 +1,73 @@
 services:
   postgres:
     image: postgres:18
+    restart: unless-stopped
     env_file:
       - .env
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      volumes:
-        - postgres_dev_data:/var/lib/postgresql
-        - ./backend/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+      - ./backend/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./backend/database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    secrets:
+      - db_password
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
     environment:
       DATABASE_HOST: postgres
       DATABASE_PORT: 5432
       DATABASE_NAME: ${POSTGRES_DB}
       DATABASE_USER: ${POSTGRES_USER}
-      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      DATABASE_PASSWORD_FILE: /run/secrets/db_password
       PORT: 3000
+    secrets:
+      - db_password
     expose:
       - "3000"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+
+  docs:
+    image: swaggerapi/swagger-ui:v5.17.14
+    restart: unless-stopped
+    environment:
+      SWAGGER_JSON: /app/openapi.yaml
+    volumes:
+      - ./docs/openapi.yaml:/app/openapi.yaml:ro
+    expose:
+      - "8080"
 
   frontend:
     build:
       context: .
       dockerfile: frontend/Dockerfile
-    ports:
-      - "80:80"
+    restart: unless-stopped
     depends_on:
       - backend
+      - docs
+    ports:
+      - "${HTTP_PORT:-80}:80"
+
+secrets:
+  db_password:
+    file: ${DB_PASSWORD_SECRET_FILE:-./secrets/db_password.txt}
 
 volumes:
   postgres_prod_data:
