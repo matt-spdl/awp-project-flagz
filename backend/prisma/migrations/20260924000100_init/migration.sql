@@ -1,0 +1,2 @@
+-- Initial Prisma migration scaffold.
+-- No business tables are created at this stage.
