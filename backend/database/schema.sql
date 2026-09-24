@@ -1,2 +1,0 @@
--- Deprecated in favor of Prisma migrations.
--- Kept intentionally empty to avoid business schema initialization at this stage.
