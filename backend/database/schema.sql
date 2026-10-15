@@ -25,7 +25,7 @@ CREATE TABLE users (
         ON UPDATE CURRENT_TIMESTAMP,
 
     CONSTRAINT chk_username_length
-        CHECK (CHAR_LENGTH(username) >= 3)
+        CHECK (CHAR_LENGTH(username) >= 3),
 
     CONSTRAINT chk_display_name_length
         CHECK (CHAR_LENGTH(display_name) >= 3)
