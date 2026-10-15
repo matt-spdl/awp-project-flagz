@@ -5,11 +5,11 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import YAML from "yaml";
-import { DATABASE_URL } from "./config/database.js";
+import connection from "./config/database.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const docsPath = path.resolve(__dirname, "../docs/openapi.yaml");
+const docsPath = path.resolve(__dirname, "../../docs/openapi.yaml");
 const openApiDocument = YAML.parse(readFileSync(docsPath, "utf8"));
 
 const app = express();
@@ -17,12 +17,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.get("/api/health", (req, res) => {
+app.get("/health", (req, res) => {
   res.status(200).json({
     status: "ok",
     service: "backend",
-    databaseHost: "db",
-    databaseConfigured: Boolean(DATABASE_URL),
+    database:
+      connection.state === "authenticated" ? "connected" : "disconnected",
   });
 });
 
