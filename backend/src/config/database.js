@@ -1,21 +1,15 @@
-import dotenv from "dotenv";
-import mysql from "mysql2";
+// config/database.js
+import mysql from "mysql2/promise";
+import { env } from "./env.js";
 
-dotenv.config();
-
-const connection = mysql.createConnection({
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-});
-
-connection.connect((err) => {
-  if (err) {
-    console.error("Error connecting to the database:", err);
-    return;
-  }
-  console.log("Connected to the database");
+const connection = mysql.createPool({
+  port: env.DB_PORT,
+  host: env.DB_HOST,
+  user: env.DB_USER,
+  password: env.DB_PASSWORD,
+  database: env.DB_NAME,
+  waitForConnections: true,
+  connectionLimit: 10,
 });
 
 export default connection;
