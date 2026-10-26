@@ -1,4 +1,4 @@
-import { AppError } from "../utils/app-error.js";
+import { HttpError } from "../utils/http-error.js";
 
 function validate(schema) {
   return (req, res, next) => {
@@ -10,7 +10,7 @@ function validate(schema) {
 
     if (!result.success) {
       return next(
-        new AppError(
+        new HttpError(
           400,
           "VALIDATION_ERROR",
           "Request validation failed.",

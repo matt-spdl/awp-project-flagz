@@ -1,16 +1,18 @@
 import { verifyToken } from "../../utils/jwt.js";
+import { HttpError } from "../../utils/http-error.js";
 
 function authenticate(req, res, next) {
   const authHeader = req.headers.authorization;
 
   // Format of the authorization header should be: "Bearer <token>"
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({
-      error: "Authentication required",
-    });
+    return next(new HttpError(401, "UNAUTHENTICATED", "Authentication required."));
   }
 
-  const token = authHeader.split(" ")[1];
+  const [scheme, token, ...extra] = authHeader.split(" ");
+  if (scheme !== "Bearer" || !token || extra.length > 0) {
+    return next(new HttpError(401, "UNAUTHENTICATED", "Invalid authorization header."));
+  }
 
   try {
     const payload = verifyToken(token);
@@ -23,9 +25,7 @@ function authenticate(req, res, next) {
 
     return next();
   } catch {
-    return res.status(401).json({
-      error: "Invalid or expired token",
-    });
+    return next(new HttpError(401, "UNAUTHENTICATED", "Invalid or expired token."));
   }
 }
 

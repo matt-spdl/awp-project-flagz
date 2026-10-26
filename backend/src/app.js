@@ -1,5 +1,4 @@
 import express from "express";
-import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -7,7 +6,10 @@ import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 import connection from "./config/database.js";
 import usersRouter from "./modules/users/users.routes.js";
+import authRouter from "./modules/auth/auth.routes.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
+import { HttpError } from "./utils/http-error.js";
+import { sendApiResponse } from "./utils/api-response.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,17 +21,34 @@ const app = express();
 app.use(express.json());
 
 app.use("/api", usersRouter);
+app.use("/api", authRouter);
 
-app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    status: "ok",
-    service: "backend",
-    database:
-      connection.state === "authenticated" ? "connected" : "disconnected",
+app.get("/api/health", async (req, res) => {
+  let database = "disconnected";
+
+  try {
+    await connection.query("SELECT 1");
+    database = "connected";
+  } catch {
+    // Keep the health endpoint available when the database is unreachable.
+  }
+
+  const status = database === "connected" ? 200 : 503;
+  return sendApiResponse(res, {
+    status,
+    data: {
+      status: database === "connected" ? "ok" : "degraded",
+      service: "backend",
+      database,
+    },
   });
 });
 
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
+
+app.use((req, res, next) => {
+  next(new HttpError(404, "ROUTE_NOT_FOUND", "Route not found."));
+});
 
 app.use(errorHandler);
 
