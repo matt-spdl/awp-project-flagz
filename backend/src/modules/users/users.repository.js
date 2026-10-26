@@ -148,6 +148,13 @@ async function getPasswordHashById(id) {
   return rows[0]?.password_hash ?? null;
 }
 
+async function updateLastLogin(id) {
+  await connection.execute(
+    "UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [id],
+  );
+}
+
 async function update(id, { username, display_name, password_hash, role }) {
   const fields = [];
   const values = [];
@@ -201,6 +208,7 @@ export {
   create,
   search,
   getPasswordHashById,
+  updateLastLogin,
   update,
   remove,
 };

@@ -1,11 +1,8 @@
-/*
- * Example usage:
- *     sendSuccess(res, 200, { message: "User created successfully" });
- */
-export function sendSuccess(res, status, data, meta = null) {
+export function sendApiResponse(res, { status = 200, data = null, error = null, meta = null }) {
   return res.status(status).json({
-    success: true,
+    success: error === null,
     data,
     meta,
+    error,
   });
 }
