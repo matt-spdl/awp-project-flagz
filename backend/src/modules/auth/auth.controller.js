@@ -34,7 +34,7 @@ async function login(req, res) {
 }
 
 async function register(req, res) {
-  const { username, password } = req.validated.body;
+  const { username, display_name, password } = req.validated.body;
 
   const existingUser = await usersRepository.getByUsername(username);
 
@@ -50,11 +50,17 @@ async function register(req, res) {
 
   const user = await usersRepository.create({
     username,
-    display_name: username,
+    display_name,
     password_hash,
   });
 
-  return sendApiResponse(res, { status: 201, data: user });
+  await usersRepository.updateLastLogin(user.id);
+  const token = generateToken(user.id, user.role);
+
+  return sendApiResponse(res, {
+    status: 201,
+    data: { ...user, token },
+  });
 }
 
 export { login, register };
