@@ -1,21 +1,25 @@
 <script setup>
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useToast } from 'vue-toastification'
+import FormError from '../../components/FormError.vue'
 import { useAuth } from '../../composables/useAuth'
 
 const router = useRouter()
 const route = useRoute()
 const { login, isLoading } = useAuth()
-const toast = useToast()
 const form = reactive({ username: '', password: '' })
+const errorMessage = ref('')
+const errorDetails = ref([])
 
 async function submit() {
+  errorMessage.value = ''
+  errorDetails.value = []
   try {
     await login(form)
     await router.push(typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard')
   } catch (error) {
-    toast.error(error.message)
+    errorMessage.value = error.message
+    errorDetails.value = error.details || []
   }
 }
 </script>
@@ -23,6 +27,7 @@ async function submit() {
 <template>
   <section>
     <h1>Log in</h1>
+    <FormError :message="errorMessage" :details="errorDetails" />
     <form @submit.prevent="submit">
       <div>
         <label for="login-username">Username</label>
