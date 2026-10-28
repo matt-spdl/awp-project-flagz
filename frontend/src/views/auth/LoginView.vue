@@ -2,11 +2,13 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FormError from '../../components/FormError.vue'
-import { useAuth } from '../../composables/useAuth'
+import { useToast } from 'vue-toastification'
+import { setSession } from '../../composables/auth'
 
 const router = useRouter()
 const route = useRoute()
-const { login, isLoading } = useAuth()
+const toast = useToast()
+const isLoading = ref(false)
 const form = reactive({ username: '', password: '' })
 const errorMessage = ref('')
 const errorDetails = ref([])
@@ -14,12 +16,25 @@ const errorDetails = ref([])
 async function submit() {
   errorMessage.value = ''
   errorDetails.value = []
+  isLoading.value = true
+
   try {
-    await login(form)
-    await router.push(typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard')
+    const session = await request('/auth/login', {
+      method: 'POST',
+      body: form,
+    })
+
+    setSession(session)
+    toast.success('Successfully logged in.')
+
+    await router.push(
+      typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard',
+    )
   } catch (error) {
     errorMessage.value = error.message
     errorDetails.value = error.details || []
+  } finally {
+    isLoading.value = false
   }
 }
 </script>
@@ -31,13 +46,28 @@ async function submit() {
     <form @submit.prevent="submit">
       <div>
         <label for="login-username">Username</label>
-        <input id="login-username" v-model.trim="form.username" name="username" autocomplete="username" required />
+        <input
+          id="login-username"
+          v-model.trim="form.username"
+          name="username"
+          autocomplete="username"
+          required
+        />
       </div>
       <div>
         <label for="login-password">Password</label>
-        <input id="login-password" v-model="form.password" type="password" name="password" autocomplete="current-password" required />
+        <input
+          id="login-password"
+          v-model="form.password"
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          required
+        />
       </div>
-      <button type="submit" :disabled="isLoading">{{ isLoading ? 'Logging in...' : 'Log in' }}</button>
+      <button type="submit" :disabled="isLoading">
+        {{ isLoading ? 'Logging in...' : 'Log in' }}
+      </button>
     </form>
     <p>Don't have an account? <RouterLink to="/register">Register</RouterLink></p>
   </section>

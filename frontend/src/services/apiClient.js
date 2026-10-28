@@ -1,22 +1,13 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api').replace(/\/$/, '')
+const API_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api').replace(/\/$/, '')
 
-export class ApiError extends Error {
-  constructor(message, { status = 0, code = 'NETWORK_ERROR', details = [] } = {}) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = status
-    this.code = code
-    this.details = details
-  }
-}
-
-export async function request(path, options = {}) {
+async function request(path, options = {}) {
   const { body, headers = {}, ...fetchOptions } = options
   const token = localStorage.getItem('awp_auth_token')
 
   let response
+
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${API_URL}${path}`, {
       ...fetchOptions,
       headers: {
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
@@ -26,17 +17,20 @@ export async function request(path, options = {}) {
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     })
   } catch {
-    throw new ApiError('Le serveur est indisponible. Réessayez plus tard.')
+    const error = new Error('The server is unavailable. Please try again later.')
+    error.details = []
+    throw error
   }
 
-  const payload = await response.json().catch(() => null)
-  if (!response.ok || payload?.success === false) {
-    throw new ApiError(payload?.error?.message || 'Une erreur est survenue.', {
-      status: response.status,
-      code: payload?.error?.code,
-      details: payload?.error?.details,
-    })
+  const result = await response.json().catch(() => null)
+
+  if (!response.ok || result?.success === false) {
+    const error = new Error(result?.error?.message || 'An unexpected error occurred.')
+    error.details = result?.error?.details || []
+    throw error
   }
 
-  return payload?.data
+  return result?.data
 }
+
+export { request }
