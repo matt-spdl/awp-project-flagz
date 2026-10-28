@@ -1,7 +1,16 @@
 <script setup>
-import { useAuth } from './composables/useAuth'
+import { useRouter } from 'vue-router'
+import { useToast } from 'vue-toastification'
+import { clearSession, currentUser, isAuthenticated } from './composables/auth'
 
-const { currentUser, isAuthenticated, logout } = useAuth()
+const router = useRouter()
+const toast = useToast()
+
+function logout() {
+  clearSession()
+  toast.success('Successfully logged out.')
+  router.push('/login')
+}
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { authStorage } from '../services/authStorage'
+import { getUser } from '../composables/auth'
 import LoginView from '../views/auth/LoginView.vue'
 import RegisterView from '../views/auth/RegisterView.vue'
 import DashboardView from '../views/DashboardView.vue'
@@ -31,7 +31,7 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  const user = authStorage.getUser()
+  const user = getUser()
 
   if (to.meta.requiresAuth && !user) return { name: 'login', path: '/login', query: { redirect: to.fullPath } }
   if (to.meta.guestOnly && user) return '/dashboard'
