@@ -14,6 +14,7 @@ const register = z.object({
   body: z
     .object({
       username: schema.username,
+      display_name: schema.displayName,
       password: schema.password,
       confirmPassword: z.string(),
     })
