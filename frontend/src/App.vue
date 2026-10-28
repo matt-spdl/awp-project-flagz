@@ -1,22 +1,34 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { useAuth } from './composables/useAuth'
 
-const apiStatus = ref('pending')
-
-onMounted(async () => {
-  try {
-    const response = await fetch('/api/health')
-    apiStatus.value = response.ok ? 'ok' : 'error'
-  } catch {
-    apiStatus.value = 'error'
-  }
-})
+const { currentUser, isAuthenticated, logout } = useAuth()
 </script>
 
 <template>
+  <header>
+    <nav>
+      <ul>
+        <li><RouterLink to="/">AWP Assessment Platform</RouterLink></li>
+        <template v-if="isAuthenticated">
+          <li><RouterLink to="/dashboard">Dashboard</RouterLink></li>
+          <li><RouterLink to="/quiz/setup">Quiz</RouterLink></li>
+          <li><RouterLink to="/explore">Explore</RouterLink></li>
+          <li>
+            <span v-if="currentUser"
+              >Signed in as {{ currentUser.display_name || currentUser.username }}</span
+            >
+          </li>
+          <li><button type="button" @click="logout">Log out</button></li>
+        </template>
+        <template v-else>
+          <li><RouterLink to="/login">Log in</RouterLink></li>
+          <li><RouterLink to="/register">Register</RouterLink></li>
+        </template>
+      </ul>
+    </nav>
+  </header>
+
   <main>
-    <h1>AWP Assessment Platform</h1>
-    <p>Frontend Vite + Vue prêt.</p>
-    <p>Statut API backend (URL relative /api/health): {{ apiStatus }}</p>
+    <RouterView />
   </main>
 </template>
