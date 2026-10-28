@@ -22,7 +22,7 @@ const create = z.object({
     .object({
       username: schema.username,
       display_name: schema.displayName,
-      password: schema.password,
+      password: z.string(),
       confirmPassword: z.string(),
     })
     .strict()
@@ -38,8 +38,8 @@ const update = z.object({
     .object({
       username: schema.username.optional(),
       display_name: schema.displayName.optional(),
-      password: schema.password.optional(),
-      current_password: z.string().min(1).optional(),
+      password: z.string().optional(),
+      current_password: z.string().optional(),
       role: z.enum(["admin", "user"]).optional(),
     })
     .strict()
@@ -64,7 +64,7 @@ const update = z.object({
 const remove = z.object({
   params: z.object({ id: schema.uuid }),
   body: z.object({
-    password: z.string().min(1),
+    password: z.string(),
   }).strict(),
 });
 

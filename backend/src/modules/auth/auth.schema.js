@@ -5,7 +5,7 @@ const login = z.object({
   body: z
     .object({
       username: schema.username,
-      password: schema.password,
+      password: z.string(),
     })
     .strict(),
 });
