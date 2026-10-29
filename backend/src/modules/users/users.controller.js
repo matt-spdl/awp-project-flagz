@@ -7,7 +7,7 @@ async function getById(req, res) {
   const { id } = req.validated.params;
   const user = await usersRepository.getById(id);
 
-  if (!user) throw new HttpError(404, "USER_NOT_FOUND", "User not found.");
+  if (!user) throw new HttpError(404, "USER_NOT_FOUND", "The requested user was not found.");
 
   return sendApiResponse(res, { data: user });
 }
@@ -38,7 +38,7 @@ async function update(req, res) {
     throw new HttpError(
       403,
       "FORBIDDEN",
-      "Only administrators can change user roles.",
+      "You do not have permission to change user roles.",
     );
   }
 
@@ -55,7 +55,7 @@ async function update(req, res) {
     changes.password_hash = await hashPassword(password);
 
   const user = await usersRepository.update(id, changes);
-  if (!user) throw new HttpError(404, "USER_NOT_FOUND", "User not found.");
+  if (!user) throw new HttpError(404, "USER_NOT_FOUND", "The requested user was not found.");
 
   return sendApiResponse(res, { data: user });
 }
@@ -67,7 +67,7 @@ async function remove(req, res) {
 
   const deleted = await usersRepository.remove(id);
 
-  if (!deleted) throw new HttpError(404, "USER_NOT_FOUND", "User not found.");
+  if (!deleted) throw new HttpError(404, "USER_NOT_FOUND", "The requested user was not found.");
 
   return sendApiResponse(res, { data: { id, deleted: true } });
 }
@@ -79,7 +79,7 @@ async function verifyActorPassword(actorId, password) {
     throw new HttpError(
       401,
       "INVALID_PASSWORD",
-      "Password confirmation failed.",
+      "The provided password is incorrect.",
     );
   }
 }

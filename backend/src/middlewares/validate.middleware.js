@@ -13,9 +13,10 @@ function validate(schema) {
         new HttpError(
           400,
           "VALIDATION_ERROR",
-          "Request validation failed.",
+          "Please correct the highlighted fields.",
           result.error.issues.map((issue) => ({
-            field: issue.path.join("."),
+            field: issue.path.join(".") || "request",
+            code: issue.code,
             message: issue.message,
           })),
         ),
