@@ -1,4 +1,6 @@
 import { createApp } from 'vue'
+import 'bootstrap'
+import './assets/styles/index.scss'
 import Toast from 'vue-toastification'
 import 'vue-toastification/dist/index.css'
 import App from './App.vue'
