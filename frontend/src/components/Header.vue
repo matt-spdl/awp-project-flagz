@@ -26,6 +26,7 @@ function logout() {
           <RouterLink to="/dashboard">Dashboard</RouterLink>
           <RouterLink to="/quiz/setup">Play</RouterLink>
           <RouterLink to="/explore">Countries</RouterLink>
+          <RouterLink to="/settings">Settings</RouterLink>
         </template>
       </div>
 

@@ -10,6 +10,7 @@ import ExploreView from '../views/ExploreView.vue'
 import AdminUsersView from '../views/admin/AdminUsersView.vue'
 import AdminCountriesView from '../views/admin/AdminCountriesView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
+import SettingsView from '../views/SettingsView.vue'
 
 const routes = [
   { path: '/', redirect: '/dashboard' },
@@ -23,6 +24,7 @@ const routes = [
   { path: '/admin/users', component: AdminUsersView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/countries', component: AdminCountriesView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/:pathMatch(.*)*', component: NotFoundView },
+  {path: '/settings', component: SettingsView, meta: { requiresAuth: true } }
 ]
 
 const router = createRouter({
