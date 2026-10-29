@@ -17,11 +17,23 @@ const routes = [
   { name: 'register', path: '/register', component: RegisterView, meta: { guestOnly: true } },
   { path: '/dashboard', component: DashboardView, meta: { requiresAuth: true } },
   { path: '/quiz/setup', component: QuizSetupView, meta: { requiresAuth: true } },
-  { path: '/quiz/:quizId/question/:questionNumber', component: QuizQuestionView, meta: { requiresAuth: true } },
+  {
+    path: '/quiz/:quizId/question/:questionNumber',
+    component: QuizQuestionView,
+    meta: { requiresAuth: true },
+  },
   { path: '/quiz/:quizId/recap', component: QuizRecapView, meta: { requiresAuth: true } },
   { path: '/explore', component: ExploreView, meta: { requiresAuth: true } },
-  { path: '/admin/users', component: AdminUsersView, meta: { requiresAuth: true, requiresAdmin: true } },
-  { path: '/admin/countries', component: AdminCountriesView, meta: { requiresAuth: true, requiresAdmin: true } },
+  {
+    path: '/admin/users',
+    component: AdminUsersView,
+    meta: { requiresAuth: true, requiresAdmin: true },
+  },
+  {
+    path: '/admin/countries',
+    component: AdminCountriesView,
+    meta: { requiresAuth: true, requiresAdmin: true },
+  },
   { path: '/:pathMatch(.*)*', component: NotFoundView },
 ]
 
@@ -33,7 +45,8 @@ const router = createRouter({
 router.beforeEach((to) => {
   const user = getUser()
 
-  if (to.meta.requiresAuth && !user) return { name: 'login', path: '/login', query: { redirect: to.fullPath } }
+  if (to.meta.requiresAuth && !user)
+    return { name: 'login', path: '/login', query: { redirect: to.fullPath } }
   if (to.meta.guestOnly && user) return '/dashboard'
   if (to.meta.requiresAdmin && user?.role !== 'admin') return '/dashboard'
 })
