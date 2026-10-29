@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import FormError from '../../components/FormError.vue'
 import { useToast } from 'vue-toastification'
 import { setSession } from '../../composables/auth'
+import { request } from '../../services/apiClient.js'
 
 const router = useRouter()
 const route = useRoute()
