@@ -6,12 +6,24 @@ function authenticate(req, res, next) {
 
   // Format of the authorization header should be: "Bearer <token>"
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return next(new HttpError(401, "UNAUTHENTICATED", "Authentication required."));
+    return next(
+      new HttpError(
+        401,
+        "UNAUTHENTICATED",
+        "Your session is missing or invalid. Please sign in again.",
+      ),
+    );
   }
 
   const [scheme, token, ...extra] = authHeader.split(" ");
   if (scheme !== "Bearer" || !token || extra.length > 0) {
-    return next(new HttpError(401, "UNAUTHENTICATED", "Invalid authorization header."));
+    return next(
+      new HttpError(
+        401,
+        "UNAUTHENTICATED",
+        "Your session is missing or invalid. Please sign in again.",
+      ),
+    );
   }
 
   try {
@@ -25,7 +37,13 @@ function authenticate(req, res, next) {
 
     return next();
   } catch {
-    return next(new HttpError(401, "UNAUTHENTICATED", "Invalid or expired token."));
+    return next(
+      new HttpError(
+        401,
+        "UNAUTHENTICATED",
+        "Your session is missing or invalid. Please sign in again.",
+      ),
+    );
   }
 }
 

@@ -14,18 +14,18 @@ function errorHandler(error, req, res, next) {
   if (error.code === "ER_DUP_ENTRY") {
     status = 409;
     code = "DUPLICATE_ENTRY";
-    message = "A record with this value already exists.";
+    message = "This value is already in use.";
     details = [];
   } else if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
     status = 400;
     code = "INVALID_JSON";
-    message = "Request body contains invalid JSON.";
+    message = "The request body contains invalid JSON.";
   } else if (error instanceof HttpError) {
     ({ status, code, message, details } = error);
   } else {
     status = 500;
     code = "INTERNAL_SERVER_ERROR";
-    message = "An unexpected error occurred.";
+    message = "Something went wrong. Please try again later.";
     console.error(error);
   }
 
@@ -33,7 +33,11 @@ function errorHandler(error, req, res, next) {
     status,
     data: null,
     meta: null,
-    error: { code, message, details },
+    error: {
+      code,
+      message,
+      details: Array.isArray(details) ? details : [],
+    },
   });
 }
 

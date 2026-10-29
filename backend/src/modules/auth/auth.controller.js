@@ -12,7 +12,7 @@ async function login(req, res) {
   const INVALID_CREDENTIALS = new HttpError(
     401,
     "INVALID_CREDENTIALS",
-    "Invalid username or password.",
+    "The username or password is incorrect.",
   );
 
   if (!user) throw INVALID_CREDENTIALS;
@@ -41,8 +41,8 @@ async function register(req, res) {
   if (existingUser) {
     throw new HttpError(
       409,
-      "USERNAME_TAKEN",
-      "The username is already taken.",
+      "USERNAME_UNAVAILABLE",
+      "Unable to create the account with this username. Please choose another one.",
     );
   }
 

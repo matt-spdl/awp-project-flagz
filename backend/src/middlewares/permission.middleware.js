@@ -6,7 +6,11 @@ async function loadCurrentUser(req, res, next) {
     const user = await usersRepository.getById(req.user.id);
 
     if (!user) {
-      throw new HttpError(401, "UNAUTHENTICATED", "User no longer exists.");
+      throw new HttpError(
+        401,
+        "UNAUTHENTICATED",
+        "Your session is no longer valid. Please sign in again.",
+      );
     }
 
     req.currentUser = user;
@@ -21,11 +25,19 @@ async function requireAdmin(req, res, next) {
     const user = await usersRepository.getById(req.user.id);
 
     if (!user) {
-      throw new HttpError(401, "UNAUTHENTICATED", "User no longer exists.");
+      throw new HttpError(
+        401,
+        "UNAUTHENTICATED",
+        "Your session is no longer valid. Please sign in again.",
+      );
     }
 
     if (user.role !== "admin") {
-      throw new HttpError(403, "FORBIDDEN", "Admin access required.");
+      throw new HttpError(
+        403,
+        "FORBIDDEN",
+        "You do not have permission to perform this action.",
+      );
     }
 
     req.currentUser = user;
@@ -40,14 +52,22 @@ async function requireSelfOrAdmin(req, res, next) {
     const user = await usersRepository.getById(req.user.id);
 
     if (!user) {
-      throw new HttpError(401, "UNAUTHENTICATED", "User no longer exists.");
+      throw new HttpError(
+        401,
+        "UNAUTHENTICATED",
+        "Your session is no longer valid. Please sign in again.",
+      );
     }
 
     const isSelf = String(user.id) === String(req.params.id);
     const isAdmin = user.role === "admin";
 
     if (!isSelf && !isAdmin) {
-      throw new HttpError(403, "FORBIDDEN", "Access denied.");
+      throw new HttpError(
+        403,
+        "FORBIDDEN",
+        "You do not have permission to perform this action.",
+      );
     }
 
     req.currentUser = user;
