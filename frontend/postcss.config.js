@@ -1,3 +1,5 @@
-import autoprefixer from 'autoprefixer'
-
-export const plugins = [autoprefixer]
+export default {
+  plugins: {
+    autoprefixer: {},
+  },
+}
