@@ -1,7 +1,15 @@
 import { createApp } from 'vue'
-import Toast from 'vue-toastification'
 import 'vue-toastification/dist/index.css'
+import 'bootstrap'
+import './assets/styles/index.scss'
+import Toast from 'vue-toastification'
 import App from './App.vue'
 import router from './router'
 
-createApp(App).use(router).use(Toast).mount('#app')
+const app = createApp(App)
+
+app.use(router)
+
+app.use(Toast)
+
+app.mount('#app')

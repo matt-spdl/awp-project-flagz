@@ -1,7 +1,7 @@
 <script setup>
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
-import { clearSession, currentUser, isAuthenticated } from './composables/auth'
+import { clearSession } from './composables/auth'
 import Header from './components/Header.vue'
 
 const router = useRouter()
