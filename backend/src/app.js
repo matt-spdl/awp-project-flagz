@@ -50,6 +50,10 @@ app.get('/api/health', async (req, res) => {
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiDocument))
 
+app.get('/openapi.json', (req, res) => {
+  return res.json(openApiDocument)
+})
+
 app.use((req, res, next) => {
   next(new HttpError(404, 'ROUTE_NOT_FOUND', 'Route not found.'))
 })
