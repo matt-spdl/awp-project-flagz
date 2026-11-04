@@ -2,7 +2,10 @@ openapi: 3.0.3
 info:
   title: AWP Assessment Platform API
   version: 1.0.0
-  description: REST API for authentication and user management.
+  description: REST API for authentication, user management, and countries.
+  contact:
+    name: AWP Assessment Platform API Team
+    email: api@example.com
 servers:
   - url: /
     description: Current backend server
@@ -11,12 +14,14 @@ tags:
   - name: Health
   - name: Authentication
   - name: Users
+  - name: Countries
 
 paths:
   /api/health:
     get:
       tags: [Health]
       summary: Check the API and database status
+      description: Check whether the backend and its database are available.
       operationId: getHealth
       responses:
         '200':
@@ -36,6 +41,7 @@ paths:
     post:
       tags: [Authentication]
       summary: Log in a user
+      description: Authenticate a user and return a JWT session token.
       operationId: login
       requestBody:
         required: true
@@ -63,6 +69,7 @@ paths:
     post:
       tags: [Authentication]
       summary: Register a new user
+      description: Create a user account and return an authenticated session.
       operationId: register
       requestBody:
         required: true
@@ -90,6 +97,7 @@ paths:
     get:
       tags: [Users]
       summary: Search users
+      description: Return a paginated list of users matching the supplied filters.
       operationId: searchUsers
       security:
         - bearerAuth: []
@@ -148,6 +156,7 @@ paths:
     post:
       tags: [Users]
       summary: Create a user as an administrator
+      description: Create a user account as an administrator.
       operationId: createUser
       security:
         - bearerAuth: []
@@ -179,6 +188,7 @@ paths:
     get:
       tags: [Users]
       summary: Get a user by ID
+      description: Return a user by UUID.
       operationId: getUserById
       security:
         - bearerAuth: []
@@ -197,9 +207,11 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/UserNotFound'
+
     patch:
       tags: [Users]
       summary: Update a user
+      description: Update a user profile or role according to the caller's permissions.
       operationId: updateUser
       security:
         - bearerAuth: []
@@ -226,9 +238,11 @@ paths:
           $ref: '#/components/responses/UserNotFound'
         '409':
           $ref: '#/components/responses/DuplicateEntry'
+
     delete:
       tags: [Users]
       summary: Delete a user
+      description: Delete a user account after password verification.
       operationId: deleteUser
       security:
         - bearerAuth: []
@@ -258,6 +272,143 @@ paths:
         '404':
           $ref: '#/components/responses/UserNotFound'
 
+  /api/countries:
+    get:
+      tags: [Countries]
+      summary: List countries
+      description: Return a paginated list of countries already imported into the application database.
+      operationId: listCountries
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: q
+          in: query
+          description: Search by country name, official name, or ISO code
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: name
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: iso2
+          in: query
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 2
+        - name: iso3
+          in: query
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 3
+        - name: region
+          in: query
+          schema:
+            type: string
+            maxLength: 50
+        - name: subregion
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: continent
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: landlocked
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Paginated country list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountryListResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /api/countries/iso2/{code}:
+    get:
+      tags: [Countries]
+      summary: Get a country by ISO2 code
+      description: Return one country using its ISO 3166-1 alpha-2 code.
+      operationId: getCountryByIso2
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CountryIso2'
+      responses:
+        '200':
+          description: Country found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountryResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/CountryNotFound'
+
+  /api/countries/iso3/{code}:
+    get:
+      tags: [Countries]
+      summary: Get a country by ISO3 code
+      description: Return one country using its ISO 3166-1 alpha-3 code.
+      operationId: getCountryByIso3
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CountryIso3'
+      responses:
+        '200':
+          description: Country found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountryResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/CountryNotFound'
+
+  /api/countries/{id}:
+    get:
+      tags: [Countries]
+      summary: Get a country by UUID
+      description: Return one country using its database UUID.
+      operationId: getCountryById
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CountryId'
+      responses:
+        '200':
+          description: Country found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountryResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/CountryNotFound'
 components:
   securitySchemes:
     bearerAuth:
@@ -274,6 +425,34 @@ components:
       schema:
         type: string
         format: uuid
+    CountryId:
+      name: id
+      in: path
+      required: true
+      description: Country UUID
+      schema:
+        type: string
+        format: uuid
+    CountryIso2:
+      name: code
+      in: path
+      required: true
+      description: ISO 3166-1 alpha-2 country code
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 2
+        pattern: '^[A-Za-z]{2}$'
+    CountryIso3:
+      name: code
+      in: path
+      required: true
+      description: ISO 3166-1 alpha-3 country code
+      schema:
+        type: string
+        minLength: 3
+        maxLength: 3
+        pattern: '^[A-Za-z]{3}$'
     Page:
       name: page
       in: query
@@ -321,6 +500,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
+    CountryNotFound:
+      description: Country was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
 
   schemas:
     UserRole:
@@ -355,19 +540,163 @@ components:
           type: string
           format: date-time
 
-    SessionUser:
+    Country:
       type: object
-      required: [id, username, display_name, role]
+      description: Public country representation. Internal synchronization fields are not exposed.
+      required: [id, name, iso2, iso3, created_at, updated_at]
       properties:
         id:
           type: string
           format: uuid
-        username:
+        name:
           type: string
-        display_name:
+        official_name:
           type: string
-        role:
-          $ref: '#/components/schemas/UserRole'
+          nullable: true
+        iso2:
+          type: string
+          minLength: 2
+          maxLength: 2
+        iso3:
+          type: string
+          minLength: 3
+          maxLength: 3
+        description_short:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        flag_description:
+          type: string
+          nullable: true
+        flag_emoji:
+          type: string
+          nullable: true
+        flag_url_svg:
+          type: string
+          format: uri
+          nullable: true
+        region:
+          type: string
+          nullable: true
+        subregion:
+          type: string
+          nullable: true
+        continents:
+          type: array
+          nullable: true
+          items: {}
+        capitals:
+          type: array
+          nullable: true
+          items: {}
+        latitude:
+          type: number
+          nullable: true
+        longitude:
+          type: number
+          nullable: true
+        area_km2:
+          type: number
+          nullable: true
+        landlocked:
+          type: boolean
+          nullable: true
+        borders:
+          type: array
+          nullable: true
+          items: {}
+        parent_country:
+          type: object
+          nullable: true
+          additionalProperties: true
+        population:
+          type: integer
+          format: int64
+          nullable: true
+        languages:
+          type: array
+          nullable: true
+          items: {}
+        demonyms:
+          type: object
+          nullable: true
+          additionalProperties: true
+        currencies:
+          type: array
+          nullable: true
+          items: {}
+        timezones:
+          type: array
+          nullable: true
+          items: {}
+        government_type:
+          type: string
+          nullable: true
+        memberships:
+          type: object
+          nullable: true
+          additionalProperties: true
+        units:
+          type: object
+          nullable: true
+          additionalProperties: true
+        official_website:
+          type: string
+          format: uri
+          nullable: true
+        wikipedia_url:
+          type: string
+          format: uri
+          nullable: true
+        google_maps_url:
+          type: string
+          format: uri
+          nullable: true
+        open_street_maps_url:
+          type: string
+          format: uri
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CountryResponse:
+      type: object
+      required: [success, data, meta, error]
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Country'
+        meta:
+          nullable: true
+          example: null
+        error:
+          nullable: true
+          example: null
+
+    CountryListResponse:
+      type: object
+      required: [success, data, meta, error]
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Country'
+        meta:
+          $ref: '#/components/schemas/Pagination'
+        error:
+          nullable: true
+          example: null
 
     LoginRequest:
       type: object
