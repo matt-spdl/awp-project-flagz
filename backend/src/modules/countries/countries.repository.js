@@ -1,14 +1,21 @@
 import connection from '../../config/database.js'
 
 const PUBLIC_FIELDS = `
-  c_id, c_api_uuid, c_name, c_official_name, c_iso2, c_iso3,
-  c_description_short, c_description, c_flag_description, c_flag_emoji,
-  c_flag_url_svg, c_region, c_subregion, c_continents, c_capitals, c_latitude,
-  c_longitude, c_area_km2, c_landlocked, c_borders, c_parent_country,
-  c_population, c_languages, c_demonyms, c_currencies, c_timezones,
-  c_government_type, c_memberships, c_units, c_official_website,
-  c_wikipedia_url, c_google_maps_url, c_open_street_maps_url,
-  c_created_at, c_updated_at
+  c_id AS id, c_name AS name, c_official_name AS official_name,
+  c_iso2 AS iso2, c_iso3 AS iso3, c_description_short AS description_short,
+  c_description AS description, c_flag_description AS flag_description,
+  c_flag_emoji AS flag_emoji, c_flag_url_svg AS flag_url_svg,
+  c_region AS region, c_subregion AS subregion, c_continents AS continents,
+  c_capitals AS capitals, c_latitude AS latitude, c_longitude AS longitude,
+  c_area_km2 AS area_km2, c_landlocked AS landlocked, c_borders AS borders,
+  c_parent_country AS parent_country, c_population AS population,
+  c_languages AS languages, c_demonyms AS demonyms, c_currencies AS currencies,
+  c_timezones AS timezones, c_government_type AS government_type,
+  c_memberships AS memberships, c_units AS units,
+  c_official_website AS official_website, c_wikipedia_url AS wikipedia_url,
+  c_google_maps_url AS google_maps_url,
+  c_open_street_maps_url AS open_street_maps_url,
+  c_created_at AS created_at, c_updated_at AS updated_at
 `
 
 async function getById(id) {
