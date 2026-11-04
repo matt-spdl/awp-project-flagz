@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "generate:countries-seed": "node scripts/generate-countries-seed.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
