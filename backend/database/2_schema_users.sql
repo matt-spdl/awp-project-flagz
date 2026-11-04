@@ -1,9 +1,4 @@
-CREATE DATABASE IF NOT EXISTS awp_assessment
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
 USE awp_assessment;
-
 CREATE TABLE users (
     id CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
 
