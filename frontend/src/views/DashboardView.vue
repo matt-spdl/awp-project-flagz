@@ -3,78 +3,79 @@ import { currentUser } from '../composables/auth'
 </script>
 
 <template>
-  <div id="dashboard" class="container-fluid">
-    <section id="header">
-      <div>
-        <p id="title-one">YOUR ADVENTURE LOG</p>
-        <h1>Hey {{ currentUser?.display_name }}, ready to roam?</h1>
-        <p>A little curiosity goes a long way. Let's put it on the map.</p>
-      </div>
-      <span id="date">TUESDAY, OCT 27</span>
-    </section>
+  <div id="dashboard">
+    <div id="dashboard-content">
+      <section id="header">
+        <div>
+          <p id="title-one">YOUR ADVENTURE LOG</p>
+          <h1>Hey {{ currentUser?.display_name || 'Jamie' }}, ready to roam?</h1>
+          <p id="subtitle">A little curiosity goes a long way. Let's put it on the map.</p>
+        </div>
+        <span id="date">TUESDAY, OCT 27</span>
+      </section>
 
-    <section id="hero">
-      <p>YOUR DAILY DOSE OF DISCOVERY</p>
-      <h2>Big world.</h2>
-      <h2>Bigger brain energy.</h2>
-      <p>One quiz. A world of possibilities.</p>
-      <button class="btn-solid theme-primary" @click="$router.push('/quiz/setup')">Play a quiz</button>
-    </section>
+      <section id="hero">
+        <p>YOUR DAILY DOSE OF DISCOVERY</p>
+        <h2>Big world.<br>Bigger brain energy.</h2>
+        <p class="hero-desc">One quiz. A world of possibilities.</p>
+        <button class="btn-solid" @click="$router.push('/quiz/setup')">Play a quiz &rarr;</button>
+      </section>
 
-    <section id="stats">
-      <div class="stat-card">
-        <p>Countries discovered</p>
-        <h2>73 / 195</h2>
-        <p>122 more to meet</p>
-      </div>
-      <div class="stat-card">
-        <p>All-time accuracy</p>
-        <h2>82%</h2>
-        <p>Looking sharp, explorer</p>
-      </div>
-      <div class="stat-card">
-        <p>Quizzes completed</p>
-        <h2>24</h2>
-        <p>Every round is a step forward</p>
-      </div>
-    </section>
+      <section id="stats">
+        <div class="stat-card">
+          <p class="stat-title">Countries discovered</p>
+          <h2>73 / 195</h2>
+          <p class="stat-desc">122 more to meet</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-title">All-time accuracy</p>
+          <h2>82%</h2>
+          <p class="stat-desc">Looking sharp, explorer</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-title">Quizzes completed</p>
+          <h2>24</h2>
+          <p class="stat-desc">Every round is a step forward</p>
+        </div>
+      </section>
 
-    <section id="history">
-      <div class="history-header">
-        <h2>Your recent expeditions</h2>
-        <span>Latest 3 of 24</span>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>WHEN</th>
-            <th>QUIZ SETUP</th>
-            <th>SCORE</th>
-            <th>ACTION</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Yesterday - 4:32 PM</td>
-            <td>Medium - All regions</td>
-            <td>9 / 10</td>
-            <td><button class="btn-solid">Replay</button></td>
-          </tr>
-          <tr>
-            <td>Oct 25 - 7:15 PM</td>
-            <td>Medium - Europe</td>
-            <td>7 / 10</td>
-            <td><button class="btn-solid">Replay</button></td>
-          </tr>
-          <tr>
-            <td>Oct 24 - 1:06 PM</td>
-            <td>Easy - Asia, Europe</td>
-            <td>10 / 10</td>
-            <td><button class="btn-solid">Replay</button></td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
+      <section id="history">
+        <div class="history-header">
+          <h2>Your recent expeditions</h2>
+          <span>Latest 3 of 24</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>WHEN</th>
+              <th>QUIZ SETUP</th>
+              <th>SCORE</th>
+              <th class="text-right">ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="td-bold">Yesterday <span class="td-light">&middot; 4:32 PM</span></td>
+              <td class="td-light">Medium &middot; All regions</td>
+              <td class="td-bold"><span class="score-badge">9 / 10</span></td>
+              <td class="text-right"><button class="btn-solid btn-small">Replay &rarr;</button></td>
+            </tr>
+            <tr>
+              <td class="td-bold">Oct 25 <span class="td-light">&middot; 7:15 PM</span></td>
+              <td class="td-light">Medium &middot; Europe</td>
+              <td class="td-bold"><span class="score-badge">7 / 10</span></td>
+              <td class="text-right"><button class="btn-solid btn-small">Replay &rarr;</button></td>
+            </tr>
+            <tr>
+              <td class="td-bold">Oct 24 <span class="td-light">&middot; 1:06 PM</span></td>
+              <td class="td-light">Easy &middot; Asia, Europe</td>
+              <td class="td-bold"><span class="score-badge">10 / 10</span></td>
+              <td class="text-right"><button class="btn-solid btn-small">Replay &rarr;</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
   </div>
 </template>
 
@@ -83,8 +84,9 @@ import { currentUser } from '../composables/auth'
   background-color: #f0ebfc;
 }
 
-.container-fluid {
-  margin: 0 auto;
+#dashboard-content {  
+  margin: 0 45px ;
+  padding: 45px 0;
 }
 
 #header {
@@ -108,9 +110,10 @@ import { currentUser } from '../composables/auth'
   font-size: 3rem;
   color: #1a1a1a;
   margin: 0 0 8px 0;
+  letter-spacing: -1px;
 }
 
-#header p {
+#subtitle {
   color: #555;
   font-size: 1.1rem;
   margin: 0;
@@ -127,9 +130,9 @@ import { currentUser } from '../composables/auth'
 
 #hero {
   padding: 40px;
-  margin-bottom: 20px;
-  border: 2px solid #1a1a1a;
-  background-color: #e3d9f9;
+  margin-bottom: 40px;
+  border: 3px solid #1a1a1a;
+  background-color: #f0ebfc;
   border-radius: 16px;
 }
 
@@ -139,17 +142,19 @@ import { currentUser } from '../composables/auth'
   text-transform: uppercase;
   letter-spacing: 1px;
   margin-bottom: 12px;
+  color: #1a1a1a;
 }
 
 #hero h2 {
-  font-size: 2.8rem;
+  font-size: 3.5rem;
   font-weight: 700;
   color: #1a1a1a;
   margin: 0 0 12px 0;
   line-height: 1.1;
+  letter-spacing: -1px;
 }
 
-#hero p:nth-child(3) {
+.hero-desc {
   font-size: 1.1rem;
   color: #333;
   margin-bottom: 24px;
@@ -161,7 +166,7 @@ import { currentUser } from '../composables/auth'
   font-weight: 700;
   font-size: 1rem;
   padding: 12px 24px;
-  border: 2px solid #1a1a1a;
+  border: 3px solid #1a1a1a;
   border-radius: 12px;
   box-shadow: 0 4px 0 #1a1a1a;
   cursor: pointer;
@@ -173,23 +178,28 @@ import { currentUser } from '../composables/auth'
   box-shadow: 0 0 0 #1a1a1a;
 }
 
+.btn-small {
+  padding: 8px 16px;
+  font-size: 0.9rem;
+}
+
 #stats {
   display: flex;
   gap: 20px;
-  margin-bottom: 20px;
+  margin-bottom: 40px;
 }
 
 .stat-card {
   padding: 24px;
-  border: 2px solid #1a1a1a;
+  border: 3px solid #1a1a1a;
   border-radius: 16px;
   background-color: #ffffff;
   flex: 1;
 }
 
-.stat-card p:first-child {
-  font-size: 0.9rem;
-  font-weight: 600;
+.stat-title {
+  font-size: 0.85rem;
+  font-weight: 700;
   color: #555;
   margin: 0 0 16px 0;
 }
@@ -201,7 +211,7 @@ import { currentUser } from '../composables/auth'
   margin: 0 0 8px 0;
 }
 
-.stat-card p:last-child {
+.stat-desc {
   font-size: 0.85rem;
   color: #777;
   margin: 0;
@@ -209,7 +219,7 @@ import { currentUser } from '../composables/auth'
 
 #history {
   padding: 24px;
-  border: 2px solid #1a1a1a;
+  border: 3px solid #1a1a1a;
   border-radius: 16px;
   background-color: #ffffff;
 }
@@ -225,6 +235,7 @@ import { currentUser } from '../composables/auth'
   font-size: 1.5rem;
   font-weight: 700;
   margin: 0;
+  color: #1a1a1a;
 }
 
 .history-header span {
@@ -249,13 +260,33 @@ th {
 
 td {
   padding: 16px 0;
-  font-size: 0.95rem;
-  font-weight: 500;
   border-bottom: 1px solid #eaeaea;
-  color: #333;
 }
 
 tr:last-child td {
   border-bottom: none;
+}
+
+.td-bold {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.td-light {
+  font-weight: 500;
+  color: #555;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.score-badge {
+  background-color: #e6f9e6;
+  color: #2d8a2d;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.85rem;
 }
 </style>
