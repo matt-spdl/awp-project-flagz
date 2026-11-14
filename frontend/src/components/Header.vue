@@ -35,10 +35,9 @@ function logout() {
 </script>
 
 <template>
-  <header>
-    <nav class="navbar-custom">
+    <nav class="navbar-custom navbar sticky-top">
       <div class="logo">
-        Nom du site et logo
+        Name and logo
       </div>
 
       <div class="nav-links desktop-only">
@@ -121,15 +120,9 @@ function logout() {
         </div>
       </div>
     </nav>
-  </header>
 </template>
 
 <style scoped>
-header {
-  padding: 12px 24px;
-  background-color: #fcfbf9;
-  position: relative;
-}
 
 .navbar-custom {
   display: flex;

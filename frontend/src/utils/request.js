@@ -41,7 +41,7 @@ async function request(path, options = {}) {
     throw error
   }
 
-  return result?.data
+  return result
 }
 
 export { request }

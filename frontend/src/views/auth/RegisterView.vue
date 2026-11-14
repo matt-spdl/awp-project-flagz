@@ -24,7 +24,7 @@ async function submit() {
       body: form,
     })
 
-    setSession(session)
+    setSession(session.data)
     toast.success('Account created. Welcome!')
 
     await router.push('/dashboard')
