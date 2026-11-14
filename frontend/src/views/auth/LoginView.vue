@@ -25,7 +25,7 @@ async function submit() {
       body: form,
     })
 
-    setSession(session)
+    setSession(session.data)
     toast.success('Successfully logged in.')
 
     await router.push(
