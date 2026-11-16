@@ -12,6 +12,11 @@ const DB_USER = process.env.DB_USER;
 const DB_PASSWORD = process.env.DB_PASSWORD;
 const DB_NAME = process.env.DB_NAME;
 
+// Stop the server at startup if the secret is missing (otherwise login would fail later with a 500).
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET is missing. Copy .env.example to .env and set a value.')
+}
+
 export const env = {
   PORT,
   DB_PORT,
