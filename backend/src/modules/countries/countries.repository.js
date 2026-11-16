@@ -18,6 +18,18 @@ const PUBLIC_FIELDS = `
   c_created_at AS created_at, c_updated_at AS updated_at
 `
 
+// Fewer fields: used for the lightweight list of all countries.
+const LIST_FIELDS = `
+  c_id AS id, c_name AS name, c_official_name AS official_name,
+  c_iso2 AS iso2, c_iso3 AS iso3, c_flag_url_svg AS flag_url_svg, c_continents AS continents,
+  c_capitals AS capitals, c_created_at AS created_at, c_updated_at AS updated_at
+`
+
+async function getAll() {
+  const [rows] = await connection.execute(`SELECT ${LIST_FIELDS} FROM countries ORDER BY c_name ASC`)
+  return rows
+}
+
 async function getById(id) {
   const [rows] = await connection.execute(
     `SELECT ${PUBLIC_FIELDS} FROM countries WHERE c_id = ? LIMIT 1`,
@@ -106,4 +118,4 @@ async function search(filters) {
   return { data: rows, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } }
 }
 
-export { getById, getByIso2, getByIso3, search }
+export { getAll, getById, getByIso2, getByIso3, search }

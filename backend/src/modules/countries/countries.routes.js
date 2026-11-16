@@ -5,7 +5,9 @@ import * as countriesController from './countries.controller.js'
 import * as countriesSchema from './countries.schema.js'
 
 const router = Router()
+
 router.get('/countries', authenticate, validate(countriesSchema.search), countriesController.search)
+router.get('/countries/all', authenticate, countriesController.getAll)
 router.get(
   '/countries/iso2/:code',
   authenticate,

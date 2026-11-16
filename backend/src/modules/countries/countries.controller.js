@@ -2,6 +2,11 @@ import { HttpError } from '../../utils/http-error.js'
 import { sendApiResponse } from '../../utils/api-response.js'
 import * as countriesRepository from './countries.repository.js'
 
+async function getAll(req, res) {
+  const countries = await countriesRepository.getAll()
+  return sendApiResponse(res, { data: countries })
+}
+
 async function search(req, res) {
   const result = await countriesRepository.search(req.validated.query)
   return sendApiResponse(res, { data: result.data, meta: result.pagination })
@@ -28,4 +33,4 @@ async function getByIso3(req, res) {
   return sendApiResponse(res, { data: country })
 }
 
-export { search, getById, getByIso2, getByIso3 }
+export { getAll, search, getById, getByIso2, getByIso3 }
