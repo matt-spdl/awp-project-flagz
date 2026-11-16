@@ -1,5 +1,6 @@
 import express from 'express'
 import cors from 'cors'
+import { rateLimit } from 'express-rate-limit'
 import swaggerUi from 'swagger-ui-express'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -20,8 +21,20 @@ const openApiDocument = YAML.parse(readFileSync(docsPath, 'utf8'))
 
 const app = express()
 
+// Limit the number of requests per IP: 300 / 15 min
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (req, res, next) => {
+    next(new HttpError(429, 'TOO_MANY_REQUESTS', 'Too many requests. Please try again later.'))
+  },
+})
+
 app.use(cors())
 app.use(express.json())
+app.use('/api', apiLimiter)
 
 app.use('/api', usersRouter)
 app.use('/api', authRouter)
@@ -34,7 +47,7 @@ app.get('/api/health', async (req, res) => {
     await connection.query('SELECT 1')
     database = 'connected'
   } catch {
-    // Keep the health endpoint available when the database is unreachable.
+    // Health endpoint available when the database is unreachable.
   }
 
   const status = database === 'connected' ? 200 : 503
