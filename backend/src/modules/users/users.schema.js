@@ -22,7 +22,7 @@ const create = z.object({
     .object({
       username: schema.username,
       display_name: schema.displayName,
-      password: z.string(),
+      password: schema.password,
       confirmPassword: z.string(),
     })
     .strict()
@@ -38,7 +38,7 @@ const update = z.object({
     .object({
       username: schema.username.optional(),
       display_name: schema.displayName.optional(),
-      password: z.string().optional(),
+      password: schema.password.optional(),
       current_password: z.string().optional(),
       role: z.enum(['admin', 'user']).optional(),
     })
