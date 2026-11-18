@@ -73,3 +73,121 @@ async function submit() {
     <p>Don't have an account? <RouterLink to="/register">Register</RouterLink></p>
   </section>
 </template>
+
+<style scoped>
+section {
+  box-sizing: border-box;
+  width: 50%;
+  min-height: 100vh;
+  margin-left: auto;
+  padding: 48px clamp(24px, 7vw, 96px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: #111827;
+  background: #f8f7f3;
+}
+
+h1 {
+  margin: 0 0 28px;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+form {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 420px);
+}
+
+form > div {
+  display: grid;
+  gap: 8px;
+}
+
+label {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px;
+  color: #111827;
+  background: #fff;
+  border: 2px solid #111827;
+  border-radius: 12px;
+  font: inherit;
+}
+
+input:focus {
+  outline: 3px solid #c4b5fd;
+  outline-offset: 2px;
+}
+
+button[type='submit'] {
+  min-height: 48px;
+  padding: 10px 16px;
+  color: #fff;
+  background: #6c44e4;
+  border: 2px solid #111827;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 #111827;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.1s ease;
+}
+
+button[type='submit']:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #111827;
+}
+
+button[type='submit']:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #111827;
+}
+
+button[type='submit']:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+p {
+  width: min(100%, 420px);
+  margin: 24px 0 0;
+  color: #4b5563;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+a {
+  color: #6d28d9;
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: #3f238f;
+}
+
+a:focus-visible {
+  outline: 3px solid #c4b5fd;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@media (max-width: 768px) {
+  section {
+    width: 100%;
+    min-height: 100vh;
+    padding: 32px 24px;
+  }
+}
+</style>

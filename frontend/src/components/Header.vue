@@ -8,15 +8,10 @@ const router = useRouter()
 const toast = useToast()
 
 const isDropdownOpen = ref(false)
-const isMobileDropdownOpen = ref(false)
 const isMobileMenuOpen = ref(false)
 
 function toggleDropdown() {
   isDropdownOpen.value = !isDropdownOpen.value
-}
-
-function toggleMobileDropdown() {
-  isMobileDropdownOpen.value = !isMobileDropdownOpen.value
 }
 
 function toggleMobileMenu() {
@@ -25,7 +20,6 @@ function toggleMobileMenu() {
 
 function logout() {
   isDropdownOpen.value = false
-  isMobileDropdownOpen.value = false
   isMobileMenuOpen.value = false
   clearSession()
   toast.success('Successfully logged out.')
@@ -93,8 +87,8 @@ function logout() {
 
         <div class="user">
           <template v-if="isAuthenticated">
-            <div class="user-menu-container">
-              <div class="user-trigger" @click="toggleMobileDropdown">
+            <div class="mobile-profile-panel">
+              <div class="user-trigger">
                 <div class="user-card">
                   <div class="user-initial avatar">
                     {{ currentUser?.display_name?.charAt(0).toUpperCase() || '' }}
@@ -107,8 +101,8 @@ function logout() {
                 </div>
               </div>
 
-              <div v-if="isMobileDropdownOpen" class="dropdown-menu-custom">
-                <RouterLink to="/settings" class="dropdown-item" @click="isMobileDropdownOpen = false; isMobileMenuOpen = false">Settings</RouterLink>
+              <div class="mobile-profile-actions">
+                <RouterLink to="/settings" class="dropdown-item" @click="isMobileMenuOpen = false">Settings</RouterLink>
                 <button type="button" class="dropdown-item logout-btn" @click="logout">Logout</button>
               </div>
             </div>
@@ -128,7 +122,11 @@ function logout() {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  max-width: 1200px;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  padding-right: 24px;
+  padding-left: 24px;
   margin: 0 auto;
 }
 
@@ -272,11 +270,12 @@ function logout() {
     position: absolute;
     top: 100%;
     left: 0;
-    width: 100%;
+    right: 0;
+    width: auto;
     background-color: #fcfbf9;
     display: flex;
     flex-direction: column;
-    padding: 20px;
+    padding: 20px 36px 20px 20px;
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
     gap: 20px;
     box-sizing: border-box;
@@ -293,17 +292,56 @@ function logout() {
     justify-content: flex-start;
   }
 
-  .mobile-menu .user-menu-container {
+  .mobile-profile-panel {
     width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    background-color: #f3f0ea;
+    border-radius: 12px;
   }
 
-  .mobile-menu .dropdown-menu-custom {
-    position: static;
+  .mobile-profile-panel .user-trigger {
+    padding: 4px 8px 12px;
+    cursor: default;
+  }
+
+  .mobile-profile-panel .user-trigger:hover {
+    background-color: transparent;
+  }
+
+  .mobile-profile-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .mobile-profile-actions .dropdown-item {
     width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    color: #374151;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    font-size: 1.1rem;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
     box-shadow: none;
-    border: none;
-    background-color: #f3f0ea;
-    margin-top: 8px;
+  }
+
+  .mobile-profile-actions .dropdown-item:hover {
+    color: #374151;
+    background: transparent;
+  }
+
+  .mobile-profile-actions .logout-btn {
+    color: #ff1f1f;
+  }
+
+  .mobile-profile-actions .logout-btn:hover {
+    color: #ff1f1f;
+    background: transparent;
   }
 }
 </style>
