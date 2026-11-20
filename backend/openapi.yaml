@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: AWP Assessment Platform API
   version: 1.0.0
-  description: REST API for authentication, user management, and countries.
+  description: REST API for authentication, user management, countries, and quizzes.
   contact:
     name: AWP Assessment Platform API Team
     email: api@example.com
@@ -15,6 +15,7 @@ tags:
   - name: Authentication
   - name: Users
   - name: Countries
+  - name: Quizzes
 
 paths:
   /api/health:
@@ -423,6 +424,131 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/CountryNotFound'
+  /api/quizzes:
+    post:
+      tags: [Quizzes]
+      summary: Create a quiz
+      description: Generate a new flag quiz for the authenticated user. All the questions are generated now.
+      operationId: createQuiz
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateQuizRequest'
+      responses:
+        '201':
+          description: Quiz created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    get:
+      tags: [Quizzes]
+      summary: List my quizzes
+      description: Return the quizzes of the authenticated user, newest first, without the questions.
+      operationId: listQuizzes
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [in_progress, completed]
+      responses:
+        '200':
+          description: Paginated list of quizzes
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /api/quizzes/{id}:
+    get:
+      tags: [Quizzes]
+      summary: Get a quiz
+      description: >
+        Return one quiz of the authenticated user with all its questions.
+        Unanswered questions do not contain the answer. Answered questions contain the
+        correct choice and the user's answer, so a completed quiz can be used as a recap.
+      operationId: getQuiz
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/QuizId'
+      responses:
+        '200':
+          description: Quiz found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/QuizNotFound'
+
+  /api/quizzes/{id}/answers:
+    post:
+      tags: [Quizzes]
+      summary: Answer the current question
+      description: Questions must be answered in order. Returns the correct answer and the new score.
+      operationId: answerQuizQuestion
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/QuizId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [question_index, choice_id]
+              properties:
+                question_index:
+                  type: integer
+                  minimum: 0
+                  example: 0
+                choice_id:
+                  type: string
+                  example: B
+      responses:
+        '200':
+          description: Answer saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizAnswerResponse'
+        '400':
+          description: Validation error or unknown choice (INVALID_CHOICE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/QuizNotFound'
+        '409':
+          description: Quiz already completed (QUIZ_ALREADY_COMPLETED) or wrong question (QUESTION_NOT_CURRENT)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -444,6 +570,14 @@ components:
       in: path
       required: true
       description: Country UUID
+      schema:
+        type: string
+        format: uuid
+    QuizId:
+      name: id
+      in: path
+      required: true
+      description: Quiz UUID
       schema:
         type: string
         format: uuid
@@ -516,6 +650,13 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     CountryNotFound:
       description: Country was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    QuizNotFound:
+      description: Quiz was not found (or belongs to another user)
       content:
         application/json:
           schema:
@@ -966,3 +1107,188 @@ components:
         error:
           nullable: true
           example: null
+
+    CreateQuizRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        question_count:
+          type: integer
+          enum: [5, 10, 20, 30]
+          default: 10
+        regions:
+          type: array
+          minItems: 1
+          description: Leave empty to use all regions
+          items:
+            type: string
+            enum: [Africa, Americas, Antarctic, Asia, Europe, Oceania]
+        focus_undiscovered:
+          type: boolean
+          default: false
+          description: Ask first the countries the user has not mastered yet
+
+    QuizChoices:
+      type: object
+      description: >
+        Choices of a flag_choice question. The key is the choice id (A, B, C, D).
+        Before the question is answered, each choice only contains country_name
+        (the flags are only sent after the answer, to prevent cheating).
+      additionalProperties:
+        type: object
+        properties:
+          country_id:
+            type: string
+            format: uuid
+          country_name:
+            type: string
+            example: France
+          flag_url:
+            type: string
+            example: https://flags.restcountries.com/v5/svg/fr.svg
+      example:
+        A: { country_id: '…', country_name: Italy, flag_url: '…/it.svg' }
+        B: { country_id: '…', country_name: France, flag_url: '…/fr.svg' }
+        C: { country_id: '…', country_name: Ireland, flag_url: '…/ie.svg' }
+        D: { country_id: '…', country_name: Belgium, flag_url: '…/be.svg' }
+
+    QuizQuestion:
+      type: object
+      description: >
+        The keys index, type, prompt, choices, correct_choice_id are the same for every quiz type.
+        The content of prompt and of each choice depends on the type.
+      properties:
+        index:
+          type: integer
+        type:
+          type: string
+          example: flag_choice
+        prompt:
+          type: object
+          description: country_id is only sent once the question is answered
+          properties:
+            country_id:
+              type: string
+              format: uuid
+            flag_url:
+              type: string
+              example: https://flags.restcountries.com/v5/svg/fr.svg
+        choices:
+          $ref: '#/components/schemas/QuizChoices'
+        correct_choice_id:
+          type: string
+          nullable: true
+          description: null until the question is answered
+        answer:
+          type: object
+          nullable: true
+          properties:
+            choice_id:
+              type: string
+            is_correct:
+              type: boolean
+            answered_at:
+              type: string
+              format: date-time
+
+    Quiz:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        quiz_type:
+          type: string
+          example: flag_choice
+        status:
+          type: string
+          enum: [in_progress, completed]
+        score:
+          type: integer
+          description: Percentage of correct answers among answered questions
+        correct_answers:
+          type: integer
+        answered_questions:
+          type: integer
+        current_question_index:
+          type: integer
+        total_questions:
+          type: integer
+        regions:
+          type: array
+          nullable: true
+          items:
+            type: string
+        focus_undiscovered:
+          type: boolean
+        last_answered_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuizQuestion'
+
+    QuizResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Quiz'
+        meta:
+          nullable: true
+        error:
+          nullable: true
+
+    QuizAnswerResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            question_index:
+              type: integer
+            is_correct:
+              type: boolean
+            selected_choice_id:
+              type: string
+              example: C
+            correct_choice_id:
+              type: string
+              example: B
+            choices:
+              $ref: '#/components/schemas/QuizChoices'
+            country:
+              $ref: '#/components/schemas/Country'
+            quiz:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [in_progress, completed]
+                score:
+                  type: integer
+                correct_answers:
+                  type: integer
+                answered_questions:
+                  type: integer
+                current_question_index:
+                  type: integer
+                total_questions:
+                  type: integer
+        meta:
+          nullable: true
+        error:
+          nullable: true

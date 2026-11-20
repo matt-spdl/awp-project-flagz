@@ -10,6 +10,7 @@ import connection from './config/database.js'
 import usersRouter from './modules/users/users.routes.js'
 import authRouter from './modules/auth/auth.routes.js'
 import countriesRouter from './modules/countries/countries.routes.js'
+import quizzesRouter from './modules/quizzes/quizzes.routes.js'
 import { errorHandler } from './middlewares/error.middleware.js'
 import { HttpError } from './utils/http-error.js'
 import { sendApiResponse } from './utils/api-response.js'
@@ -39,6 +40,7 @@ app.use('/api', apiLimiter)
 app.use('/api', usersRouter)
 app.use('/api', authRouter)
 app.use('/api', countriesRouter)
+app.use('/api', quizzesRouter)
 
 app.get('/api/health', async (req, res) => {
   let database = 'disconnected'
