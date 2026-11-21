@@ -198,7 +198,7 @@ const estimatedTime = computed(() => {
 
 #quiz-setup {
   min-height: 100vh;
-  background-color: #fbf5e9;
+  background-color: #f7f7f5;
 }
 
 #quiz-setup-content {

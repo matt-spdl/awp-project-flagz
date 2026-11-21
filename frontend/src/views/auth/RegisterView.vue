@@ -107,7 +107,7 @@ section {
   flex-direction: column;
   justify-content: center;
   color: #111827;
-  background: #f8f7f3;
+  background: #f7f7f5;
 }
 
 h1 {

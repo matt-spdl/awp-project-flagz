@@ -81,7 +81,7 @@ import { currentUser } from '../composables/auth'
 
 <style scoped>
 #dashboard {
-  background-color: #f0ebfc;
+  background-color: #f7f7f5;
 }
 
 #dashboard-content {  

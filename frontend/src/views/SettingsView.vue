@@ -128,7 +128,7 @@ async function deleteAccount(){
   grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.85fr);
   align-items: start;
   gap: 28px;
-  background: #f0ebfc;
+  background: #f7f7f5;
 }
 
 .profile-page section {

@@ -302,6 +302,7 @@ onUnmounted(() => {
 <style scoped>
 #quiz-question-page {
   min-height: calc(100vh - 65px);
+  background-color: #f7f7f5;
 }
 
 #quiz-question-content {
