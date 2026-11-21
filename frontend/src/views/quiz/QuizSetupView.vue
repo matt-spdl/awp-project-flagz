@@ -1,14 +1,41 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { request } from '../../utils/request.js'
 
 const router = useRouter()
 
-const difficulty = ref('Medium')
 const selectedRegions = ref([])
 const questions = ref(10)
+const isStarting = ref(false)
+const errorMessage = ref('')
 
-const regions = ['Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania']
+const regions = ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania']
+
+async function startQuiz() {
+  if(isStarting.value) return
+
+  isStarting.value = true
+  errorMessage.value = ''
+
+  try {
+    const { data } = await request('/quizzes', {
+      method: 'POST',
+      body: {
+        question_count: questions.value,
+        ...(selectedRegions.value.length > 0 
+          ? { regions: selectedRegions.value }
+          : {}),
+      },
+    })
+
+    router.push(`/quiz/${data.id}/question/1`)
+  } catch (error) {
+    errorMessage.value = error.message
+  } finally {
+    isStarting.value = false
+  }
+}
 
 function toggleRegion(region) {
   if (selectedRegions.value.includes(region)) {
@@ -41,57 +68,9 @@ const estimatedTime = computed(() => {
 
       <div id="setup-layout">
         <div id="steps-column">
-          <section id="difficulty" class="step-card">
-            <div class="step-header">
-              <span class="step-badge badge-green">01</span>
-              <h2>Pick your difficulty</h2>
-            </div>
-
-            <div id="difficulty-content">
-              <div
-                class="difficulty-card"
-                :class="{ active: difficulty === 'Easy' }"
-                @click="difficulty = 'Easy'"
-              >
-                <div class="card-top">
-                  <span class="card-icon">🌱</span>
-                  <span class="radio-circle">{{ difficulty === 'Easy' ? '✓' : '' }}</span>
-                </div>
-                <p class="diff-title">Easy</p>
-                <p class="diff-desc">4 choices + a region hint</p>
-              </div>
-
-              <div
-                class="difficulty-card"
-                :class="{ active: difficulty === 'Medium' }"
-                @click="difficulty = 'Medium'"
-              >
-                <div class="card-top">
-                  <span class="card-icon">🧭</span>
-                  <span class="radio-circle">{{ difficulty === 'Medium' ? '✓' : '' }}</span>
-                </div>
-                <p class="diff-title">Medium</p>
-                <p class="diff-desc">4 choices. No hints.</p>
-              </div>
-
-              <div
-                class="difficulty-card"
-                :class="{ active: difficulty === 'Hard' }"
-                @click="difficulty = 'Hard'"
-              >
-                <div class="card-top">
-                  <span class="card-icon">⚔️</span>
-                  <span class="radio-circle">{{ difficulty === 'Hard' ? '✓' : '' }}</span>
-                </div>
-                <p class="diff-title">Hard</p>
-                <p class="diff-desc">6 choices. Tricky look-alikes.</p>
-              </div>
-            </div>
-          </section>
-
           <section id="regions" class="step-card">
             <div class="step-header">
-              <span class="step-badge badge-orange">02</span>
+              <span class="step-badge badge-orange">01</span>
               <h2>Where are we going?</h2>
               <span class="optional-tag">OPTIONAL</span>
             </div>
@@ -126,7 +105,7 @@ const estimatedTime = computed(() => {
 
           <section id="questions" class="step-card">
             <div class="step-header">
-              <span class="step-badge badge-blue">03</span>
+              <span class="step-badge badge-blue">02</span>
               <h2>How far will you go?</h2>
               <span class="optional-tag">OPTIONAL</span>
             </div>
@@ -179,10 +158,6 @@ const estimatedTime = computed(() => {
 
             <div class="summary-list">
               <div class="summary-row">
-                <span class="summary-label">Difficulty</span>
-                <span class="summary-value">{{ difficulty }}</span>
-              </div>
-              <div class="summary-row">
                 <span class="summary-label">Destination</span>
                 <span class="summary-value">{{ destinationText }}</span>
               </div>
@@ -205,10 +180,12 @@ const estimatedTime = computed(() => {
             <button
               type="button"
               class="btn-solid full-width"
-              @click="router.push('/quiz/1/question/1')"
+              :disabled="isStarting"
+              @click="startQuiz"
             >
-              Let's play! &rarr;
+              {{ isStarting ? 'Creating quiz…' : "Let's play! →" }}
             </button>
+            <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
             <p class="pass-hint">Choose the country that matches each flag.</p>
           </div>
         </aside>
@@ -218,14 +195,18 @@ const estimatedTime = computed(() => {
 </template>
 
 <style scoped>
+
 #quiz-setup {
-  background-color: #f8f5ef;
   min-height: 100vh;
+  background-color: #fbf5e9;
 }
 
 #quiz-setup-content {
-  margin: 0 40px;
-  padding: 40px 0;
+  width: 100%;
+  max-width: 1200px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 32px 24px;
 }
 
 #header {
@@ -235,16 +216,16 @@ const estimatedTime = computed(() => {
 #title-one {
   font-size: 12px;
   font-weight: 800;
-  color: #6c44e4;
+  color: #6d28d9;
   margin-bottom: 8px;
   text-transform: uppercase;
   letter-spacing: 1px;
 }
 
 #header h1 {
-  font-weight: 900;
-  font-size: 3rem;
-  color: #1a1a1a;
+  font-weight: 800;
+  font-size: 2.2rem;
+  color: #111827;
   margin: 0 0 8px 0;
   letter-spacing: -1px;
 }
@@ -270,9 +251,10 @@ const estimatedTime = computed(() => {
 
 .step-card {
   background-color: #ffffff;
-  border: 2px solid #1a1a1a;
+  border: 2px solid #111827;
   border-radius: 16px;
   padding: 28px;
+  box-shadow: 3px 3px 0 #111827;
 }
 
 .step-header {
@@ -285,7 +267,7 @@ const estimatedTime = computed(() => {
 .step-header h2 {
   font-size: 1.35rem;
   font-weight: 800;
-  color: #1a1a1a;
+  color: #111827;
   margin: 0;
 }
 
@@ -294,11 +276,7 @@ const estimatedTime = computed(() => {
   font-weight: 800;
   padding: 4px 10px;
   border-radius: 20px;
-  color: #1a1a1a;
-}
-
-.badge-green {
-  background-color: #d9f99d;
+  color: #111827;
 }
 
 .badge-orange {
@@ -328,69 +306,6 @@ const estimatedTime = computed(() => {
   margin: 16px 0 0 0;
 }
 
-#difficulty-content {
-  display: flex;
-  gap: 16px;
-}
-
-.difficulty-card {
-  padding: 20px;
-  border: 2px solid #e5e0d8;
-  border-radius: 14px;
-  background-color: #f8f5ef;
-  flex: 1;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.difficulty-card.active {
-  border-color: #6c44e4;
-  background-color: #e8dffb;
-}
-
-.card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.card-icon {
-  font-size: 1.2rem;
-}
-
-.radio-circle {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 2px solid #ccc;
-  background-color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.75rem;
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.difficulty-card.active .radio-circle {
-  background-color: #6c44e4;
-  border-color: #6c44e4;
-}
-
-.diff-title {
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: #1a1a1a;
-  margin: 0 0 4px 0;
-}
-
-.diff-desc {
-  font-size: 0.85rem;
-  color: #666;
-  margin: 0;
-}
-
 .all-regions-row {
   margin-bottom: 12px;
 }
@@ -414,9 +329,9 @@ const estimatedTime = computed(() => {
 }
 
 .region-btn.active {
-  border-color: #6c44e4;
-  background-color: #e8dffb;
-  color: #4c28b5;
+  border-color: #6d28d9;
+  background-color: #e7deff;
+  color: #111827;
 }
 
 #question-selection {
@@ -432,15 +347,15 @@ const estimatedTime = computed(() => {
   background-color: #f8f5ef;
   font-size: 1.05rem;
   font-weight: 700;
-  color: #1a1a1a;
+  color: #111827;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .question-btn.active {
-  border-color: #6c44e4;
-  background-color: #e8dffb;
-  color: #4c28b5;
+  border-color: #6d28d9;
+  background-color: #e7deff;
+  color: #111827;
 }
 
 .default-tag {
@@ -451,13 +366,14 @@ const estimatedTime = computed(() => {
 
 #boarding-pass {
   flex: 1;
-  background-color: #e8dffb;
-  border: 2px solid #1a1a1a;
+  background-color: #e7deff;
+  border: 2px solid #111827;
   border-radius: 16px;
   padding: 28px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  box-shadow: 3px 3px 0 #111827;
 }
 
 .pass-top {
@@ -469,7 +385,7 @@ const estimatedTime = computed(() => {
 
 .pass-pill {
   background-color: #ffffff;
-  border: 1.5px solid #1a1a1a;
+  border: 1.5px solid #111827;
   border-radius: 20px;
   padding: 4px 12px;
   font-size: 0.7rem;
@@ -484,7 +400,7 @@ const estimatedTime = computed(() => {
 #boarding-pass h2 {
   font-size: 2.2rem;
   font-weight: 900;
-  color: #1a1a1a;
+  color: #111827;
   line-height: 1.1;
   margin: 0 0 28px 0;
   letter-spacing: -0.5px;
@@ -509,7 +425,7 @@ const estimatedTime = computed(() => {
 }
 
 .summary-value {
-  color: #1a1a1a;
+  color: #111827;
   font-weight: 700;
   text-align: right;
 }
@@ -521,21 +437,21 @@ const estimatedTime = computed(() => {
 }
 
 .btn-solid {
-  background-color: #6c44e4;
+  background-color: #6d28d9;
   color: #ffffff;
   font-weight: 700;
   font-size: 1rem;
   padding: 14px 24px;
-  border: 2px solid #1a1a1a;
+  border: 2px solid #111827;
   border-radius: 12px;
-  box-shadow: 0 4px 0 #1a1a1a;
+  box-shadow: 3px 3px 0 #111827;
   cursor: pointer;
   transition: transform 0.1s, box-shadow 0.1s;
 }
 
 .btn-solid:active {
   transform: translateY(4px);
-  box-shadow: 0 0 0 #1a1a1a;
+  box-shadow: 0 0 0 #111827;
 }
 
 .full-width {
@@ -547,5 +463,23 @@ const estimatedTime = computed(() => {
   font-size: 0.8rem;
   color: #666;
   margin: 12px 0 0 0;
+}
+
+@media (max-width: 768px) {
+  #setup-layout {
+    flex-direction: column;
+  }
+
+  #boarding-pass {
+    flex: auto;
+  }
+
+  #header h1 {
+    font-size: clamp(1.8rem, 8vw, 2.2rem);
+  }
+
+  #question-selection {
+    flex-wrap: wrap;
+  }
 }
 </style>
