@@ -5,6 +5,7 @@ import FormError from '../../components/FormError.vue'
 import { useToast } from 'vue-toastification'
 import { setSession } from '../../composables/auth'
 import { request } from '../../utils/request.js'
+import earthImage from '../../assets/earth.png'
 
 const router = useRouter()
 const toast = useToast()
@@ -38,70 +39,138 @@ async function submit() {
 </script>
 
 <template>
-  <section>
-    <h1>Register</h1>
-    <FormError :message="errorMessage" :details="errorDetails" />
-    <form @submit.prevent="submit">
-      <div>
-        <label for="register-username">Username</label>
-        <input
-          id="register-username"
-          v-model.trim="form.username"
-          name="username"
-          autocomplete="username"
-          minlength="3"
-          maxlength="50"
-          required
-        />
+  <div class="auth-page">
+    <aside class="auth-brand-panel">
+      <div class="brand-copy">
+        <p class="brand-kicker">THE COUNTRY ATLAS</p>
+        <h1>Atlas</h1>
+        <p class="brand-tagline">Explore the world, one flag at a time.</p>
       </div>
-      <div>
-        <label for="register-display-name">Display name</label>
-        <input
-          id="register-display-name"
-          v-model.trim="form.display_name"
-          name="display_name"
-          autocomplete="name"
-          minlength="3"
-          maxlength="100"
-          required
-        />
-      </div>
-      <div>
-        <label for="register-password">Password</label>
-        <input
-          id="register-password"
-          v-model="form.password"
-          type="password"
-          name="password"
-          autocomplete="new-password"
-          required
-        />
-      </div>
-      <div>
-        <label for="register-confirm-password">Confirm password</label>
-        <input
-          id="register-confirm-password"
-          v-model="form.confirmPassword"
-          type="password"
-          name="confirmPassword"
-          autocomplete="new-password"
-          required
-        />
-      </div>
-      <button type="submit" :disabled="isLoading">
-        {{ isLoading ? 'Creating account...' : 'Create account' }}
-      </button>
-    </form>
-    <p>Already have an account? <RouterLink to="/login">Log in</RouterLink></p>
-  </section>
+      <img :src="earthImage" alt="Illustration de la planète Terre" class="earth-illustration" />
+    </aside>
+
+    <section>
+      <h1>Register</h1>
+      <FormError :message="errorMessage" :details="errorDetails" />
+      <form @submit.prevent="submit">
+        <div>
+          <label for="register-username">Username</label>
+          <input
+            id="register-username"
+            v-model.trim="form.username"
+            name="username"
+            autocomplete="username"
+            minlength="3"
+            maxlength="50"
+            required
+          />
+        </div>
+        <div>
+          <label for="register-display-name">Display name</label>
+          <input
+            id="register-display-name"
+            v-model.trim="form.display_name"
+            name="display_name"
+            autocomplete="name"
+            minlength="3"
+            maxlength="100"
+            required
+          />
+        </div>
+        <div>
+          <label for="register-password">Password</label>
+          <input
+            id="register-password"
+            v-model="form.password"
+            type="password"
+            name="password"
+            autocomplete="new-password"
+            required
+          />
+        </div>
+        <div>
+          <label for="register-confirm-password">Confirm password</label>
+          <input
+            id="register-confirm-password"
+            v-model="form.confirmPassword"
+            type="password"
+            name="confirmPassword"
+            autocomplete="new-password"
+            required
+          />
+        </div>
+        <button type="submit" :disabled="isLoading">
+          {{ isLoading ? 'Creating account...' : 'Create account' }}
+        </button>
+      </form>
+      <p>Already have an account? <RouterLink to="/login">Log in</RouterLink></p>
+    </section>
+  </div>
 </template>
 
 <style scoped>
+.auth-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.auth-brand-panel {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 48px clamp(28px, 6vw, 88px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: #e7deff;
+}
+
+.brand-copy {
+  width: min(100%, 460px);
+  text-align: center;
+}
+
+.brand-copy p {
+  width: 100%;
+}
+
+.brand-kicker {
+  margin: 0 0 8px;
+  color: #6d28d9;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.brand-copy h1 {
+  margin: 0;
+  color: #111827;
+  font-size: clamp(3.5rem, 6vw, 5.5rem);
+  font-weight: 900;
+  letter-spacing: -0.07em;
+  line-height: 0.95;
+}
+
+.brand-tagline {
+  margin: 16px 0 0;
+  color: #374151;
+  font-size: 1.05rem;
+}
+
+.earth-illustration {
+  display: block;
+  width: min(100%, 350px);
+  margin-top: 28px;
+  overflow: visible;
+  transform: translate(3.5%, 9%);
+}
+
 section {
   box-sizing: border-box;
-  width: 50%;
+  width: 100%;
   min-height: 100vh;
-  margin-left: auto;
   padding: 40px clamp(24px, 7vw, 96px);
   display: flex;
   flex-direction: column;
@@ -205,7 +274,16 @@ a:focus-visible {
   border-radius: 2px;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 640px) {
+  .auth-page {
+    display: block;
+    min-height: 100vh;
+  }
+
+  .auth-brand-panel {
+    display: none;
+  }
+
   section {
     width: 100%;
     min-height: 100vh;
