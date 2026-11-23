@@ -65,6 +65,7 @@ onMounted(() => {
 </script>
 
 <template>
+  <div class="explore-view">
   <div class="explore-page">
       <header class="explore-header">
           <div class="header-content">
@@ -81,15 +82,21 @@ onMounted(() => {
               </div>
           </div>
       </header>
-      <div class="search-bar">
+      <form class="search-bar" @submit.prevent="searchCountries">
           <input
             v-model="searchQuery"
             type="search"
             class="form-control"
             placeholder="Search countries..."
-            @input="searchCountries()"
           />
-      </div>
+          <button
+            type="submit"
+            class="btn-outline theme-secondary continent-button search-submit-button"
+            :disabled="loading"
+          >
+          Search
+          </button>
+      </form>
       <div class="continent-filter">
         <button
           type="button"
@@ -140,11 +147,17 @@ onMounted(() => {
         Next →
     </button>
   </div>
+  </div>
 </template>
 
 
 
 <style scoped>
+.explore-view {
+  min-height: 100vh;
+  background-color: #f7f7f5;
+}
+
 .explore-page {
   max-width: 1200px;
   margin: 0 auto;
@@ -265,6 +278,27 @@ onMounted(() => {
   box-shadow : 3px 3px 0px #111827;
   outline : #c4b5fd;
   margin-bottom : 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+}
+
+.search-bar .form-control {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 18px;
+}
+
+.search-bar .search-submit-button {
+  background-color: #6d28d9;
+  color : #ffffff;
+  padding: 7px 14px;
+  font-size: 0.9rem;
+}
+
+.search-bar .search-submit-button:hover:not(:disabled){
+  background-color: #5b21b6;
 }
 
 .continent-filter {

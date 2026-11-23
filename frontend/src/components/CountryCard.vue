@@ -24,9 +24,12 @@ defineProps({
           New territory
         </span>
         
-        <button class="explore-btn">
+        <RouterLink
+          :to="'/countries/' + country.id"
+          class="explore-btn"
+        >
           Explore
-        </button>
+        </RouterLink>
       </div>
     </div>
   </div>

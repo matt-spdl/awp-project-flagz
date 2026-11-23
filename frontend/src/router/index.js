@@ -12,6 +12,7 @@ import AdminCountriesView from '../views/admin/AdminCountriesView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
 import SettingsView from '../views/SettingsView.vue'
 import CountryCard from '../components/CountryCard.vue'
+import CountryDetailView from '../views/CountryDetailView.vue'
 
 const routes = [
   { path: '/', redirect: '/dashboard' },
@@ -36,9 +37,25 @@ const routes = [
     component: AdminCountriesView,
     meta: { requiresAuth: true, requiresAdmin: true },
   },
-  { path: '/:pathMatch(.*)*', component: NotFoundView },
-  {path: '/settings', component: SettingsView, meta: { requiresAuth: true } },
-  {path: '/country-card', component: CountryCard, meta: { requiresAuth: true } }
+  {
+    path: '/:pathMatch(.*)*',
+    component: NotFoundView
+  },
+  {
+    path: '/settings',
+    component: SettingsView,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/country-card',
+    component: CountryCard,
+    meta: { requiresAuth: true }
+  },
+  {
+    path:'/countries/:id',
+    component: CountryDetailView,
+    meta:{ requiresAuth: true}
+  }
 ]
 
 const router = createRouter({
