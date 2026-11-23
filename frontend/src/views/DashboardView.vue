@@ -1,5 +1,108 @@
 <script setup>
+import { computed, onMounted, ref } from 'vue'
 import { currentUser } from '../composables/auth'
+import { request } from '../utils/request.js'
+import {useRouter } from 'vue-router'
+
+const router = useRouter()
+const quizzes = ref([])
+const allQuizzes = ref([])
+const totalQuizzes = ref(0)
+const isLoading = ref(true)
+const errorMessage = ref('')
+const replayingQuizId = ref(null)
+const replayError = ref('')
+const today = new Intl.DateTimeFormat('en-US',{
+  weekday: 'long',
+  month : 'short',
+  day: 'numeric',
+})
+  .format(new Date())
+  .toUpperCase()
+
+const accuracy = computed(() => {
+  const answeredCount = allQuizzes.value.reduce(
+    (total, quiz) => total + Number(quiz.current_question_index || 0),
+    0
+  )
+
+  if (answeredCount === 0) return '-'
+
+  const correctCount = allQuizzes.value.reduce((total, quiz) => {
+    const answered = Number(quiz.current_question_index || 0)
+    const correct = Math.round((Number(quiz.score || 0) * answered) / 100)
+    return total + correct
+  }, 0)
+
+  return `${Math.round((correctCount / answeredCount) * 100)}%`
+})
+
+const answeredQuestions = computed(() => 
+  allQuizzes.value.reduce(
+    (total, quiz) => total + Number(quiz.current_question_index || 0),
+    0,
+  ),
+)
+
+async function loadQuizzes(){
+  try{
+    const { data, meta } = await request('/quizzes?page=1&limit=100')
+    const allAttempts = [...data]
+
+    if (meta.totalPages > 1) {
+      const otherPages = await Promise.all(
+        Array.from({ length: meta.totalPages - 1 }, (_, index) =>
+          request(`/quizzes?page=${index + 2}&limit=100`),
+        ),
+      )
+
+      otherPages.forEach((page) => allAttempts.push(...page.data))
+    }
+
+    allQuizzes.value = allAttempts
+    const completedResult = await request('/quizzes?status=completed&page=1&limit=3')
+    quizzes.value = completedResult.data
+    totalQuizzes.value = completedResult.meta.total
+  } catch (error) {
+    errorMessage.value = error.message
+  } finally {
+    isLoading.value = false
+  }
+}
+
+async function replayQuiz(quiz){
+  replayError.value = ''
+  replayingQuizId.value = quiz.id
+
+  try {
+    const { data } = await request('/quizzes', {
+      method: 'POST',
+      body: {
+        question_count: quiz.total_questions,
+        ...(quiz.regions?.length ? {regions: quiz.regions} : {}),
+        focus_undiscovered: quiz.focus_undiscovered,
+      },
+    })
+
+    await router.push(`/quiz/${data.id}/question/1`)
+  } catch(error) {
+    replayError.value = error.message
+  }finally{
+    replayingQuizId.value = null
+  }
+}
+
+function formatDate(dateValue){
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(dateValue))
+}
+
+onMounted(loadQuizzes)
+
 </script>
 
 <template>
@@ -8,10 +111,10 @@ import { currentUser } from '../composables/auth'
       <section id="header">
         <div>
           <p id="title-one">YOUR ADVENTURE LOG</p>
-          <h1>Hey {{ currentUser?.display_name || 'Jamie' }}, ready to roam?</h1>
+          <h1>Hey {{ currentUser?.display_name || 'User' }}, ready to roam?</h1>
           <p id="subtitle">A little curiosity goes a long way. Let's put it on the map.</p>
         </div>
-        <span id="date">TUESDAY, OCT 27</span>
+        <span id="date">{{ today }}</span>
       </section>
 
       <section id="hero">
@@ -23,18 +126,18 @@ import { currentUser } from '../composables/auth'
 
       <section id="stats">
         <div class="stat-card">
-          <p class="stat-title">Countries discovered</p>
-          <h2>73 / 195</h2>
-          <p class="stat-desc">122 more to meet</p>
+          <p class="stat-title">Questions answered</p>
+          <h2>{{isLoading ? '...' : answeredQuestions }}</h2>
+          <p class="stat-desc">Accross all quiz attempts</p>
         </div>
         <div class="stat-card">
           <p class="stat-title">All-time accuracy</p>
-          <h2>82%</h2>
+          <h2>{{ isLoading ? '...' : accuracy }}</h2>
           <p class="stat-desc">Looking sharp, explorer</p>
         </div>
         <div class="stat-card">
           <p class="stat-title">Quizzes completed</p>
-          <h2>24</h2>
+          <h2>{{ isLoading ? '...' : totalQuizzes }}</h2>
           <p class="stat-desc">Every round is a step forward</p>
         </div>
       </section>
@@ -42,35 +145,57 @@ import { currentUser } from '../composables/auth'
       <section id="history">
         <div class="history-header">
           <h2>Your recent expeditions</h2>
-          <span>Latest 3 of 24</span>
+          <span v-if="isLoading">Loading quiz history…</span>
+          <span v-else-if="!errorMessage">
+            Latest {{ quizzes.length }} of {{ totalQuizzes }}
+          </span>
         </div>
+        <p v-if="replayError" role="alert">{{ replayError }}</p>
         <table>
           <thead>
             <tr>
               <th>WHEN</th>
               <th>QUIZ SETUP</th>
               <th>SCORE</th>
+              <th>STATUS</th>
               <th class="text-right">ACTION</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td class="td-bold">Yesterday <span class="td-light">&middot; 4:32 PM</span></td>
-              <td class="td-light">Medium &middot; All regions</td>
-              <td class="td-bold"><span class="score-badge">9 / 10</span></td>
-              <td class="text-right"><button class="btn-solid btn-small">Replay &rarr;</button></td>
+            <tr v-if="isLoading">
+              <td colspan="5">Loading your quiz activity…</td>
             </tr>
-            <tr>
-              <td class="td-bold">Oct 25 <span class="td-light">&middot; 7:15 PM</span></td>
-              <td class="td-light">Medium &middot; Europe</td>
-              <td class="td-bold"><span class="score-badge">7 / 10</span></td>
-              <td class="text-right"><button class="btn-solid btn-small">Replay &rarr;</button></td>
+
+            <tr v-else-if="errorMessage">
+              <td colspan="5">{{ errorMessage }}</td>
             </tr>
-            <tr>
-              <td class="td-bold">Oct 24 <span class="td-light">&middot; 1:06 PM</span></td>
-              <td class="td-light">Easy &middot; Asia, Europe</td>
-              <td class="td-bold"><span class="score-badge">10 / 10</span></td>
-              <td class="text-right"><button class="btn-solid btn-small">Replay &rarr;</button></td>
+
+            <tr v-else-if="quizzes.length === 0">
+              <td colspan="5">No quizzes yet. Start your first expedition!</td>
+            </tr>
+
+            <tr v-for="quiz in quizzes" :key="quiz.id">
+              <td class="td-bold">{{ formatDate(quiz.created_at) }}</td>
+              <td class="td-light">
+                {{ quiz.regions?.length ? quiz.regions.join(', ') : 'All regions' }}
+                &middot; {{ quiz.total_questions }} questions
+              </td>
+              <td class="td-bold">
+                <span class="score-badge">{{ quiz.score }}%</span>
+              </td>
+              <td class="td-light">
+                {{ quiz.status === 'completed' ? 'Completed' : 'In progress' }}
+              </td>
+              <td class="text-right">
+                <button 
+                  type="button"
+                  class="btn-solid btn-small"
+                  :disabled="replayingQuizId === quiz.id"
+                  @click="replayQuiz(quiz)"
+                >
+                  {{ replayingQuizId === quiz.id ? 'Starting...' : 'Replay →' }}
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
