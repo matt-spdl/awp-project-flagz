@@ -1,9 +1,10 @@
 <script setup>
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { computed, onMounted, ref } from 'vue'
 import { request } from '../utils/request.js'
 
 const route = useRoute()
+const router = useRouter()
 const country = ref(null)
 
 const mapEmbedUrl = computed(() => {
@@ -22,6 +23,14 @@ const mapEmbedUrl = computed(() => {
   return `https://www.openstreetmap.org/export/embed.html?bbox=${bounds}&layer=mapnik&marker=${latitude},${longitude}`
 })
 
+function goBack(){
+    if (window.history.state?.back){
+        router.back()
+    } else {
+        router.push('/explore')
+    }
+}
+
 onMounted(async () =>{
     try {
         const result = await request(`/countries/${route.params.id}`)
@@ -36,9 +45,9 @@ onMounted(async () =>{
   <div class="country-detail-view">
   <main class="country-detail-page">
     <template v-if="country">
-        <RouterLink to="/explore" class="back-link">
-            ← Country atlas
-        </RouterLink>
+        <button type="button" class="back-link" @click="goBack">
+            ← Back
+        </button>
 
         <header class="country-heading">
             <img
@@ -133,6 +142,13 @@ onMounted(async () =>{
     text-decoration: none;
     grid-area: back;
     margin-bottom: 0;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+    justify-self: start;
+    align-self: start;
+    width: max-content;
 }
 
 .country-heading{
