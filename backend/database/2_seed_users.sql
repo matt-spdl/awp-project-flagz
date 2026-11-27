@@ -5,12 +5,12 @@ VALUES
   (
     'admin',
     'Administrator',
-    '$2b$12$IpF9.MHkeNCRBADm4.WONuSGkhU84SHl5w7NCOxuMBu.b/dTjOsUy',
+    '$2b$12$5MDtep2Q68pcLisPN5nX5e.GEgFG3uHgb/.rNfaYiU1rPbtDNv/uK',
     'admin'
   ),
   (
     'user',
     'Regular User',
-    '$2b$12$r6FGyMmowwjWKYTTYHlQaudACyBupjGKrmsH2V0NDmKxo72eae106',
+    '$2b$12$WKNVI5H2mwxyXO41AbySl.SsNo2jWjLm8udYiFedPgnKhpdcujM1K',
     'user'
   );
