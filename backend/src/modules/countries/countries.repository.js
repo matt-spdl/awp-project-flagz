@@ -3,7 +3,7 @@ import connection from '../../config/database.js'
 
 const PUBLIC_FIELDS = `
   c_id AS id, c_name AS name, c_official_name AS official_name,
-  c_iso2 AS iso2, c_iso3 AS iso3, c_description_short AS description_short,
+  c_iso2 AS iso2, c_description_short AS description_short,
   c_description AS description, c_flag_description AS flag_description,
   c_flag_emoji AS flag_emoji, c_flag_url_svg AS flag_url_svg,
   c_region AS region, c_subregion AS subregion, c_continents AS continents,
@@ -18,8 +18,8 @@ const PUBLIC_FIELDS = `
   c_created_at AS created_at, c_updated_at AS updated_at
 `
 
-// MySQL returns DECIMAL columns as text ("28.0000000") and BOOLEAN as 1 / 0.
-// We convert them so the API always sends real numbers and true / false.
+// Because MySQL sends some values back as text (e.g. "28.0000000") and boolean values as 1 / 0
+// we need to convert them to the correct type for the API response.
 function formatCountry(row) {
   if (!row) return null
 
@@ -32,16 +32,14 @@ function formatCountry(row) {
   }
 }
 
-// Fewer fields: used for the lightweight list of all countries.
 const LIST_FIELDS = `
   c_id AS id, c_name AS name, c_official_name AS official_name,
-  c_iso2 AS iso2, c_iso3 AS iso3, c_flag_url_svg AS flag_url_svg, c_continents AS continents,
+  c_iso2 AS iso2, c_flag_url_svg AS flag_url_svg, c_continents AS continents,
   c_region AS region, c_subregion AS subregion,
   c_capitals AS capitals, c_created_at AS created_at, c_updated_at AS updated_at
 `
 
-// All the countries, with "mastered" = has this user found this country?
-// LEFT JOIN keeps every country: m.user_id is NULL when the country is not mastered.
+// Uses a LEFT JOIN so the countries the user has not found are still in the list
 async function getAll(userId) {
   const [rows] = await connection.execute(
     `SELECT ${LIST_FIELDS},
@@ -54,16 +52,11 @@ async function getAll(userId) {
     [userId],
   )
 
-  // MySQL returns 1 / 0: we convert it to true / false
   return rows.map((row) => ({ ...row, mastered: Boolean(row.mastered) }))
 }
 
-// Continent, region and subregion of every country (used to build the lists of values)
 async function getGeography() {
-  const [rows] = await connection.execute(
-    `SELECT c_continents AS continents, c_region AS region, c_subregion AS subregion
-     FROM countries`,
-  )
+  const [rows] = await connection.execute('SELECT c_continents AS continents FROM countries')
   return rows
 }
 
@@ -83,34 +76,15 @@ async function getByIso2(iso2) {
   return formatCountry(rows[0])
 }
 
-async function getByIso3(iso3) {
-  const [rows] = await connection.execute(
-    `SELECT ${PUBLIC_FIELDS} FROM countries WHERE c_iso3 = ? LIMIT 1`,
-    [iso3],
-  )
-  return formatCountry(rows[0])
-}
-
 async function search(filters) {
-  const {
-    q,
-    name,
-    iso2,
-    iso3,
-    region,
-    subregion,
-    continent,
-    landlocked,
-    page = 1,
-    limit = 10,
-  } = filters
+  const { q, name, iso2, region, subregion, continent, landlocked, page = 1, limit = 10 } = filters
   const conditions = []
   const params = []
 
   if (q) {
-    conditions.push('(c_name LIKE ? OR c_official_name LIKE ? OR c_iso2 LIKE ? OR c_iso3 LIKE ?)')
+    conditions.push('(c_name LIKE ? OR c_official_name LIKE ? OR c_iso2 LIKE ?)')
     const term = `%${q}%`
-    params.push(term, term, term, term)
+    params.push(term, term, term)
   }
   if (name) {
     conditions.push('c_name LIKE ?')
@@ -119,10 +93,6 @@ async function search(filters) {
   if (iso2) {
     conditions.push('c_iso2 = ?')
     params.push(iso2)
-  }
-  if (iso3) {
-    conditions.push('c_iso3 = ?')
-    params.push(iso3)
   }
   if (region) {
     conditions.push('c_region = ?')
@@ -152,17 +122,17 @@ async function search(filters) {
     [...params, limit, offset],
   )
   const total = Number(countRows[0].total)
-  return { data: rows.map(formatCountry), pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } }
+
+  return {
+    data: rows.map(formatCountry),
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  }
 }
 
-// ---------- Admin: create / update / delete ----------
-
-// Name used in the API -> name of the column in the database
 const COLUMNS = {
   name: 'c_name',
   official_name: 'c_official_name',
   iso2: 'c_iso2',
-  iso3: 'c_iso3',
   description_short: 'c_description_short',
   description: 'c_description',
   flag_description: 'c_flag_description',
@@ -190,7 +160,6 @@ const COLUMNS = {
   open_street_maps_url: 'c_open_street_maps_url',
 }
 
-// Columns stored as JSON: the value must be converted to text with JSON.stringify
 const JSON_FIELDS = [
   'continents',
   'capitals',
@@ -202,7 +171,6 @@ const JSON_FIELDS = [
   'units',
 ]
 
-// Converts a value sent by the API into a value for the database
 function toDatabaseValue(field, value) {
   if (value === null) return null
   if (JSON_FIELDS.includes(field)) return JSON.stringify(value)
@@ -219,7 +187,6 @@ async function create(country) {
     values.push(toDatabaseValue(field, country[field]))
   }
 
-  // One "?" per value: "VALUES (?, ?, ?)"
   const placeholders = values.map(() => '?').join(', ')
 
   await connection.execute(
@@ -230,7 +197,6 @@ async function create(country) {
   return getById(id)
 }
 
-// Only updates the fields that were sent. Returns null if the country does not exist.
 async function update(id, changes) {
   const fields = []
   const values = []
@@ -256,4 +222,4 @@ async function remove(id) {
   return result.affectedRows > 0
 }
 
-export { getAll, getGeography, getById, getByIso2, getByIso3, search, create, update, remove }
+export { getAll, getGeography, getById, getByIso2, search, create, update, remove }

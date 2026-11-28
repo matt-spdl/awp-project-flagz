@@ -5,7 +5,6 @@ const create = z.object({
   body: z
     .object({
       question_count: z.literal([5, 10, 20, 30]).default(10),
-      // Not provided = all continents
       continents: z.array(schema.continent).min(1).optional(),
       focus_undiscovered: z.boolean().default(false),
     })

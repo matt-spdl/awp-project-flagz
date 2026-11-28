@@ -6,26 +6,29 @@ function errorHandler(error, req, res, next) {
     return next(error)
   }
 
-  let status
-  let code
-  let message
+  let status = 500
+  let code = 'INTERNAL_SERVER_ERROR'
+  let message = 'Something went wrong. Please try again later.'
   let details = []
 
-  if (error.code === 'ER_DUP_ENTRY') {
+  if (error instanceof HttpError) {
+    status = error.status
+    code = error.code
+    message = error.message
+    details = error.details
+  } else if (error.code === 'ER_DUP_ENTRY') {
     status = 409
     code = 'DUPLICATE_ENTRY'
     message = 'This value is already in use.'
-    details = []
-  } else if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+  } else if (error.type === 'entity.parse.failed') {
     status = 400
     code = 'INVALID_JSON'
     message = 'The request body contains invalid JSON.'
-  } else if (error instanceof HttpError) {
-    ;({ status, code, message, details } = error)
+  } else if (error.type === 'entity.too.large') {
+    status = 413
+    code = 'PAYLOAD_TOO_LARGE'
+    message = 'The request body is too large.'
   } else {
-    status = 500
-    code = 'INTERNAL_SERVER_ERROR'
-    message = 'Something went wrong. Please try again later.'
     console.error(error)
   }
 

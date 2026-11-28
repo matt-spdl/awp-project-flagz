@@ -17,19 +17,12 @@ router.get(
   countriesController.getByIso2,
 )
 router.get(
-  '/countries/iso3/:code',
-  authenticate,
-  validate(countriesSchema.getByIso3),
-  countriesController.getByIso3,
-)
-router.get(
   '/countries/:id',
   authenticate,
   validate(countriesSchema.getById),
   countriesController.getById,
 )
 
-// Admin only: create, update and delete countries
 router.post(
   '/countries',
   authenticate,

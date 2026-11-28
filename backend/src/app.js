@@ -22,7 +22,6 @@ const openApiDocument = YAML.parse(readFileSync(docsPath, 'utf8'))
 
 const app = express()
 
-// Limit the number of requests per IP: 300 / 15 min
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 300,
@@ -48,9 +47,7 @@ app.get('/api/health', async (req, res) => {
   try {
     await connection.query('SELECT 1')
     database = 'connected'
-  } catch {
-    // Health endpoint available when the database is unreachable.
-  }
+  } catch {}
 
   const status = database === 'connected' ? 200 : 503
   return sendApiResponse(res, {

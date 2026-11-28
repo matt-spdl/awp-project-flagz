@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CONTINENTS, REGION_NAMES, SUBREGION_NAMES } from "./geography.js";
 
 const uuid = z.uuid();
 
@@ -23,22 +24,9 @@ const password = z
   .regex(/[0-9]/, "Password must contain a number.")
   .regex(/[^A-Za-z0-9]/, "Password must contain a special character.");
 
-// Values found in the "c_continents" column (JSON list) of the countries table.
-// Everything is filtered by continent (quizzes, search...).
-const CONTINENTS = [
-  "Africa",
-  "Antarctica",
-  "Asia",
-  "Europe",
-  "North America",
-  "Oceania",
-  "South America",
-];
 const continent = z.enum(CONTINENTS);
-
-// Values of the "c_region" column in the countries table (used when an admin edits a country)
-const REGIONS = ["Africa", "Americas", "Antarctic", "Asia", "Europe", "Oceania"];
-const region = z.enum(REGIONS);
+const region = z.enum(REGION_NAMES);
+const subregion = z.enum(SUBREGION_NAMES);
 
 const pagination = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -51,8 +39,7 @@ export {
   displayName,
   password,
   pagination,
-  CONTINENTS,
   continent,
-  REGIONS,
   region,
+  subregion,
 };

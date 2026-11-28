@@ -8,11 +8,8 @@ function quizNotFound() {
   return new HttpError(404, 'QUIZ_NOT_FOUND', 'The requested quiz was not found.')
 }
 
-// For a "flag_choice" question not answered yet, the user only needs
-// the flag to guess and the country names of the choices.
-// We hide the country ids and the flags of the choices, otherwise the user could
-// compare the flags and find the answer. They are sent after the answer.
-// (Another quiz type would need its own function like this one.)
+// Sending the flags of the choices or their country ids before the answer would allow
+// anyone find the right answer by comparing it with the flag of the question so we need to hide them.
 function hideFlagChoiceAnswer(question) {
   const hiddenChoices = {}
 
@@ -30,7 +27,6 @@ function hideFlagChoiceAnswer(question) {
   }
 }
 
-// Once a question is answered, we send the full question with the user's answer.
 function formatQuestion(question, answer) {
   if (!answer) return hideFlagChoiceAnswer(question)
 
@@ -74,7 +70,6 @@ function formatAttempt(attempt) {
   }
 }
 
-// POST /quizzes : generates a new quiz from the user's configuration
 async function create(req, res) {
   const { question_count, continents, focus_undiscovered } = req.validated.body
   const userId = req.user.id
@@ -82,11 +77,8 @@ async function create(req, res) {
   const countries = await quizzesRepository.getCountriesForQuiz(continents)
 
   if (countries.length < question_count) {
-    throw new HttpError(
-      400,
-      'NOT_ENOUGH_COUNTRIES',
-      `Only ${countries.length} countries match these continents. Choose fewer questions or more continents.`,
-    )
+    const message = `Only ${countries.length} countries match these continents. Choose fewer questions or more continents.`
+    throw new HttpError(400, 'NOT_ENOUGH_COUNTRIES', message)
   }
 
   let masteredCountryIds = []
@@ -101,9 +93,6 @@ async function create(req, res) {
     focusUndiscovered: focus_undiscovered,
   })
 
-  // We don't load the user before: the database already checks that the user exists
-  // (foreign key quiz_attempts.user_id -> users.id). If the account was deleted after
-  // the token was created, MySQL refuses the insert with ER_NO_REFERENCED_ROW_2.
   let attempt
   try {
     attempt = await quizzesRepository.create({
@@ -127,9 +116,7 @@ async function create(req, res) {
   return sendApiResponse(res, { status: 201, data: formatAttempt(attempt) })
 }
 
-// POST /quizzes/:id/replay : creates a new quiz with exactly the same questions
-// (same countries, same choices) and the same configuration as an old quiz.
-// The old quiz is not changed.
+// A replay is a new attempt the old score need to stay in the table
 async function replay(req, res) {
   const userId = req.user.id
   const source = await quizzesRepository.getById(req.validated.params.id, userId)
@@ -147,14 +134,12 @@ async function replay(req, res) {
   return sendApiResponse(res, { status: 201, data: formatAttempt(attempt) })
 }
 
-// GET /quizzes : list of the user's quizzes (without the questions)
 async function search(req, res) {
   const result = await quizzesRepository.search(req.user.id, req.validated.query)
 
   return sendApiResponse(res, { data: result.data, meta: result.pagination })
 }
 
-// GET /quizzes/:id : one quiz with its questions.
 async function getById(req, res) {
   const attempt = await quizzesRepository.getById(req.validated.params.id, req.user.id)
 
@@ -163,7 +148,6 @@ async function getById(req, res) {
   return sendApiResponse(res, { data: formatAttempt(attempt) })
 }
 
-// POST /quizzes/:id/answers : answers the current question and returns the correct answer
 async function answer(req, res) {
   const { id } = req.validated.params
   const { question_index, choice_id } = req.validated.body
@@ -177,7 +161,6 @@ async function answer(req, res) {
     throw new HttpError(409, 'QUIZ_ALREADY_COMPLETED', 'This quiz is already completed.')
   }
 
-  // Questions must be answered in order, and only once
   if (question_index !== attempt.current_question_index) {
     throw new HttpError(
       409,
@@ -188,14 +171,12 @@ async function answer(req, res) {
 
   const question = attempt.questions[question_index]
 
-  // Object.hasOwn checks that choice_id is really one of the keys (A, B, C, D) of choices
   if (!Object.hasOwn(question.choices, choice_id)) {
     throw new HttpError(400, 'INVALID_CHOICE', 'This choice does not exist for this question.')
   }
 
   const isCorrect = choice_id === question.correct_choice_id
 
-  // New list of answers and new score
   const newAnswer = {
     question_index,
     choice_id,
@@ -218,12 +199,11 @@ async function answer(req, res) {
     answeredIndex: question_index,
   })
 
-  // Another request answered this question
   if (!saved) {
     throw new HttpError(409, 'QUESTION_NOT_CURRENT', 'This question has already been answered.')
   }
 
-  // Update the list of countries mastered by the user
+  // A wrong answer removes the country, so "focus on undiscovered" asks it again later
   const countryId = question.prompt.country_id
   if (isCorrect) {
     await quizzesRepository.addMasteredCountry(userId, countryId)
@@ -231,7 +211,6 @@ async function answer(req, res) {
     await quizzesRepository.removeMasteredCountry(userId, countryId)
   }
 
-  // Data of the country to find to display
   const country = await countriesRepository.getById(countryId)
 
   return sendApiResponse(res, {

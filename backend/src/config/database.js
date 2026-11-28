@@ -1,4 +1,3 @@
-// config/database.js
 import mysql from "mysql2/promise";
 import { env } from "./env.js";
 

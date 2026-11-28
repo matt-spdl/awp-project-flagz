@@ -1,13 +1,12 @@
 USE awp_assessment;
 
 CREATE TABLE countries (
-    -- Seeded countries use the REST Countries UUID, new countries get a random one
+    -- Countries use the "REST Countries" UUID, new countries get a random one
     c_id CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     -- Identity
     c_name VARCHAR(100) NOT NULL,
     c_official_name VARCHAR(200),
     c_iso2 CHAR(2) NOT NULL UNIQUE,
-    c_iso3 CHAR(3) NOT NULL UNIQUE,
     -- Descriptions
     c_description_short TEXT,
     c_description TEXT,
@@ -27,7 +26,7 @@ CREATE TABLE countries (
     -- Demographics and culture
     c_population BIGINT UNSIGNED,
     c_languages JSON,                 -- e.g. ["Arabic", "French"]
-    c_demonyms JSON,                  -- English only, e.g. {"f": "Algerian", "m": "Algerian"}
+    c_demonyms JSON,                  -- e.g. {"f": "Algerian", "m": "Algerian"}
     c_currencies JSON,
     c_timezones JSON,
     -- Government and economy
@@ -40,7 +39,7 @@ CREATE TABLE countries (
     c_wikipedia_url VARCHAR(500),
     c_google_maps_url VARCHAR(500),
     c_open_street_maps_url VARCHAR(500),
-    -- Synchronization
+    -- Sync
     c_created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     c_updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP

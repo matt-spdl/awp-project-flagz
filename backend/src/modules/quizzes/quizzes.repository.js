@@ -1,17 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import connection from '../../config/database.js'
 
-// Fields returned in the list of attempts
+// The list leaves out questions and answers: they are big and only needed for one quiz
 const SUMMARY_FIELDS = `
   id, quiz_type, status, score, current_question_index, total_questions,
   continents, focus_undiscovered, last_answered_at, created_at, updated_at
 `
+
 function parseJson(value) {
   if (typeof value === 'string') return JSON.parse(value)
   return value
 }
 
-// Converts database row into object
 function formatAttempt(row) {
   const attempt = {
     ...row,
@@ -27,14 +27,13 @@ function formatAttempt(row) {
 
 async function getCountriesForQuiz(continents) {
   let sql = `
-    SELECT c_id AS id, c_name AS name, c_flag_url_svg AS flag_url_svg, c_region AS region
+    SELECT c_id AS id, c_iso2 AS iso2, c_name AS name, c_flag_url_svg AS flag_url_svg
     FROM countries
     WHERE c_flag_url_svg IS NOT NULL`
   const params = []
 
   if (continents && continents.length > 0) {
-    // c_continents is a JSON list (e.g. ["Europe", "Asia"]).
-    // JSON_OVERLAPS is true if it contains at least one of the chosen continents.
+    // A country can be in two continents (Russia, Turkey...) one match is enough
     sql += ' AND JSON_OVERLAPS(c_continents, ?)'
     params.push(JSON.stringify(continents))
   }
@@ -52,7 +51,6 @@ async function getMasteredCountryIds(userId) {
 }
 
 async function addMasteredCountry(userId, countryId) {
-  // does nothing if the country is mastered
   await connection.execute(
     'INSERT IGNORE INTO user_mastered_countries (user_id, country_id) VALUES (?, ?)',
     [userId, countryId],
@@ -88,7 +86,6 @@ async function create({ userId, quizType, continents, focusUndiscovered, questio
   return getById(id, userId)
 }
 
-// Returns the attempt only if it belongs to this user
 async function getById(id, userId) {
   const [rows] = await connection.execute(
     'SELECT * FROM quiz_attempts WHERE id = ? AND user_id = ? LIMIT 1',
@@ -133,9 +130,9 @@ async function search(userId, { status, page = 1, limit = 10 }) {
   }
 }
 
-// Saves a new answer.
-// "WHERE current_question_index = ?" makes sure the same question is not answered twice
-// Returns false if nothing was updated.
+// The "current_question_index = ?" condition is a "protection" to prevent user from answering a question that is not the current one.
+// If the user sends a request with an old index, the first request updates the index and answers, and
+// the second request finds nothing to update and gets false.
 async function saveAnswer(id, { answers, score, nextQuestionIndex, status, answeredIndex }) {
   const [result] = await connection.execute(
     `UPDATE quiz_attempts

@@ -17,20 +17,14 @@ async function login(req, res) {
 
   if (!user) throw INVALID_CREDENTIALS
 
-  if (!(await comparePassword(password, user.password_hash))) {
-    throw INVALID_CREDENTIALS
-  }
+  const isValid = await comparePassword(password, user.password_hash)
+  if (!isValid) throw INVALID_CREDENTIALS
 
   await usersRepository.updateLastLogin(user.id)
-  const token = generateToken(user.id, user.role)
+  const loggedUser = await usersRepository.getById(user.id)
+  const token = generateToken(loggedUser.id, loggedUser.role)
 
-  const publicUser = {
-    id: user.id,
-    username: user.username,
-    display_name: user.display_name,
-    role: user.role,
-  }
-  return sendApiResponse(res, { status: 200, data: { ...publicUser, token } })
+  return sendApiResponse(res, { status: 200, data: { ...loggedUser, token } })
 }
 
 async function register(req, res) {
@@ -55,11 +49,12 @@ async function register(req, res) {
   })
 
   await usersRepository.updateLastLogin(user.id)
-  const token = generateToken(user.id, user.role)
+  const createdUser = await usersRepository.getById(user.id)
+  const token = generateToken(createdUser.id, createdUser.role)
 
   return sendApiResponse(res, {
     status: 201,
-    data: { ...user, token },
+    data: { ...createdUser, token },
   })
 }
 

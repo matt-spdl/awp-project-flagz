@@ -1,15 +1,11 @@
 import { z } from 'zod'
 import * as schema from '../../utils/schema.js'
+import { isSubregionOfRegion } from '../../utils/geography.js'
 
 const code2 = z
   .string()
   .trim()
   .regex(/^[A-Za-z]{2}$/, 'The ISO2 code must have 2 letters (e.g. FR).')
-  .transform((value) => value.toUpperCase())
-const code3 = z
-  .string()
-  .trim()
-  .regex(/^[A-Za-z]{3}$/, 'The ISO3 code must have 3 letters (e.g. FRA).')
   .transform((value) => value.toUpperCase())
 
 const search = z.object({
@@ -17,9 +13,8 @@ const search = z.object({
     q: z.string().trim().min(1).max(100).optional(),
     name: z.string().trim().min(1).max(100).optional(),
     iso2: code2.optional(),
-    iso3: code3.optional(),
-    region: z.string().trim().min(1).max(50).optional(),
-    subregion: z.string().trim().min(1).max(100).optional(),
+    region: schema.region.optional(),
+    subregion: schema.subregion.optional(),
     continent: schema.continent.optional(),
     landlocked: z
       .enum(['true', 'false'])
@@ -30,19 +25,11 @@ const search = z.object({
 
 const getById = z.object({ params: z.object({ id: schema.uuid }) })
 const getByIso2 = z.object({ params: z.object({ code: code2 }) })
-const getByIso3 = z.object({ params: z.object({ code: code3 }) })
-
-// ---------- Admin: create / update / delete ----------
-//
-// Every optional field accepts null to empty it.
-// The JSON fields (capitals, languages...) are always replaced completely:
-// to change one value, send the whole list / object with the change.
-
+// JSON fields are always replaced as a whole in the database, the front needs to send the full value.
 const optionalText = (max) => z.string().trim().min(1).max(max).nullable().optional()
 const optionalLongText = z.string().trim().min(1).nullable().optional()
 const optionalUrl = z.url().max(500).nullable().optional()
 
-// capitals: [{ name: "Algiers", attributes: { primary: true, ... }, coordinates: { lat, lng } }]
 const capital = z
   .object({
     name: z.string().trim().min(1).max(100),
@@ -65,10 +52,8 @@ const capital = z
   })
   .strict()
 
-// languages: ["Arabic", "French"]
 const language = z.string().trim().min(1).max(100)
 
-// demonyms (English only): { f: "Algerian", m: "Algerian" }
 const demonyms = z
   .object({
     f: z.string().trim().min(1).max(100),
@@ -76,7 +61,6 @@ const demonyms = z
   })
   .strict()
 
-// currencies: [{ code: "DZD", name: "Algerian dinar", symbol: "د.ج" }]
 const currency = z
   .object({
     code: z
@@ -89,12 +73,10 @@ const currency = z
   })
   .strict()
 
-// timezones: ["UTC", "UTC+01:00", "UTC-05:30"]
 const timezone = z
   .string()
   .regex(/^UTC([+-]\d{2}:\d{2})?$/, 'The timezone must look like UTC, UTC+01:00 or UTC-05:30.')
 
-// memberships: all the organisations, true / false for each one
 const memberships = z
   .object({
     african_union: z.boolean(),
@@ -114,7 +96,6 @@ const memberships = z
   })
   .strict()
 
-// units: { temperature_scale: "Celsius", measurement_system: "metric" }
 const units = z
   .object({
     temperature_scale: z.enum(['Celsius', 'Fahrenheit']),
@@ -122,7 +103,6 @@ const units = z
   })
   .strict()
 
-// All the fields an admin can send (except name, iso2 and iso3, added below)
 const countryFields = {
   official_name: optionalText(200),
   description_short: optionalLongText,
@@ -131,7 +111,7 @@ const countryFields = {
   flag_emoji: optionalText(10),
   flag_url_svg: optionalUrl,
   region: schema.region.nullable().optional(),
-  subregion: optionalText(100),
+  subregion: schema.subregion.nullable().optional(),
   continents: z.array(schema.continent).min(1).nullable().optional(),
   capitals: z.array(capital).nullable().optional(),
   latitude: z.number().min(-90).max(90).nullable().optional(),
@@ -152,15 +132,27 @@ const countryFields = {
   open_street_maps_url: optionalUrl,
 }
 
+// Only checked when both are sent: on an update with just one of them,
+// we would need the database to know the other one.
+function subregionMatchesRegion(data) {
+  if (!data.region || !data.subregion) return true
+  return isSubregionOfRegion(data.subregion, data.region)
+}
+
+const subregionError = {
+  path: ['subregion'],
+  message: 'This subregion is not part of the chosen region.',
+}
+
 const create = z.object({
   body: z
     .object({
       name: z.string().trim().min(1).max(100),
       iso2: code2,
-      iso3: code3,
       ...countryFields,
     })
-    .strict(),
+    .strict()
+    .refine(subregionMatchesRegion, subregionError),
 })
 
 const update = z.object({
@@ -169,15 +161,15 @@ const update = z.object({
     .object({
       name: z.string().trim().min(1).max(100).optional(),
       iso2: code2.optional(),
-      iso3: code3.optional(),
       ...countryFields,
     })
     .strict()
     .refine((data) => Object.keys(data).length > 0, {
       message: 'At least one field must be provided for update.',
-    }),
+    })
+    .refine(subregionMatchesRegion, subregionError),
 })
 
 const remove = z.object({ params: z.object({ id: schema.uuid }) })
 
-export { search, getById, getByIso2, getByIso3, create, update, remove }
+export { search, getById, getByIso2, create, update, remove }

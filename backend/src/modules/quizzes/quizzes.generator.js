@@ -1,32 +1,28 @@
-// Builds the questions of a quiz.
-//
-// Every question has the same 5 keys, whatever the quiz type:
-//      index, type, prompt, choices, correct_choice_id
-// Only the content of "prompt" and of each choice depends on the quiz type.
-// "choices" is an object: the key is the choice id.
-//
-// Example for the "flag_choice" type:
-// {
-//   index: 0,
-//   type: 'flag_choice',
-//   prompt: { country_id: '...', flag_url: 'https://.../fr.svg' },
-//   choices: {
-//     A: { country_id: '...', country_name: 'Italy',  flag_url: 'https://.../it.svg' },
-//     B: { country_id: '...', country_name: 'France', flag_url: 'https://.../fr.svg' },
-//     C: { ... },
-//     D: { ... }
-//   },
-//   correct_choice_id: 'B'
-// }
-
+// Every question keeps the same keys (index, type, prompt, choices, correct_choice_id)
+// We implement quiz type in case we want to add more types in the future, like "country name to flag" or "capital to country".
 const QUIZ_TYPE = 'flag_choice'
 const CHOICE_IDS = ['A', 'B', 'C', 'D']
-const NUMBER_OF_CHOICES = CHOICE_IDS.length
 
-// Returns a new array with the items in random order (Fisher-Yates algorithm)
+// These territories use exactly the same flag as another country so they are never mixed in the same question.
+const SAME_FLAG_GROUPS = [
+  ['US', 'UM'],
+  ['NO', 'BV', 'SJ'],
+]
+
+function haveSameFlag(countryA, countryB) {
+  for (const group of SAME_FLAG_GROUPS) {
+    if (group.includes(countryA.iso2) && group.includes(countryB.iso2)) {
+      return true
+    }
+  }
+  return false
+}
+
 function shuffle(items) {
   const result = [...items]
 
+  // It's the Fisher-Yates shuffle algorithm
+  // It randomly swaps each item with another one including itself.
   for (let i = result.length - 1; i > 0; i--) {
     const randomIndex = Math.floor(Math.random() * (i + 1))
     const temp = result[i]
@@ -37,9 +33,7 @@ function shuffle(items) {
   return result
 }
 
-// Chooses which countries will be asked.
-// With focusUndiscovered, the countries the user has not mastered come first,
-// and mastered countries are only used if there are not enough undiscovered ones.
+// Focus on undiscovered countries means that the user will get new countries first.
 function pickCountries(countries, questionCount, masteredCountryIds, focusUndiscovered) {
   if (!focusUndiscovered) {
     return shuffle(countries).slice(0, questionCount)
@@ -48,20 +42,23 @@ function pickCountries(countries, questionCount, masteredCountryIds, focusUndisc
   const undiscovered = countries.filter((country) => !masteredCountryIds.includes(country.id))
   const mastered = countries.filter((country) => masteredCountryIds.includes(country.id))
 
+  // Mastered countries only fill the gaps when there are not enough new ones
   const selected = [...shuffle(undiscovered), ...shuffle(mastered)].slice(0, questionCount)
 
-  // Shuffle again so mastered countries are not all at the end of the quiz
+  // Otherwise the mastered countries would always be the last questions
   return shuffle(selected)
 }
 
 function buildFlagQuestion(country, allCountries, index) {
-  // Wrong answers: other random countries from the same pool
-  const otherCountries = allCountries.filter((other) => other.id !== country.id)
-  const wrongCountries = shuffle(otherCountries).slice(0, NUMBER_OF_CHOICES - 1)
+  // We need to pick wrong choices that don't have the same flag as the right one.
+  const otherCountries = allCountries.filter((other) => {
+    return other.id !== country.id && !haveSameFlag(other, country)
+  })
+  // We shuffle the wrong choices so the user doesn't always see the same countries in the same order.
+  const wrongCountries = shuffle(otherCountries).slice(0, CHOICE_IDS.length - 1)
 
   const choiceCountries = shuffle([country, ...wrongCountries])
 
-  // Build { A: {...}, B: {...}, C: {...}, D: {...} }
   const choices = {}
   let correctChoiceId = null
 
@@ -74,7 +71,9 @@ function buildFlagQuestion(country, allCountries, index) {
       flag_url: choiceCountry.flag_url_svg,
     }
 
-    if (choiceCountry.id === country.id) correctChoiceId = choiceId
+    if (choiceCountry.id === country.id) {
+      correctChoiceId = choiceId
+    }
   })
 
   return {
@@ -102,4 +101,4 @@ function generateFlagQuestions({
   return askedCountries.map((country, index) => buildFlagQuestion(country, countries, index))
 }
 
-export { QUIZ_TYPE, NUMBER_OF_CHOICES, generateFlagQuestions }
+export { QUIZ_TYPE, generateFlagQuestions }
