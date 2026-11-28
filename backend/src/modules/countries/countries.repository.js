@@ -8,8 +8,7 @@ const PUBLIC_FIELDS = `
   c_flag_emoji AS flag_emoji, c_flag_url_svg AS flag_url_svg,
   c_region AS region, c_subregion AS subregion, c_continents AS continents,
   c_capitals AS capitals, c_latitude AS latitude, c_longitude AS longitude,
-  c_area_km2 AS area_km2, c_landlocked AS landlocked, c_borders AS borders,
-  c_parent_country AS parent_country, c_population AS population,
+  c_area_km2 AS area_km2, c_landlocked AS landlocked, c_population AS population,
   c_languages AS languages, c_demonyms AS demonyms, c_currencies AS currencies,
   c_timezones AS timezones, c_government_type AS government_type,
   c_memberships AS memberships, c_units AS units,
@@ -18,6 +17,20 @@ const PUBLIC_FIELDS = `
   c_open_street_maps_url AS open_street_maps_url,
   c_created_at AS created_at, c_updated_at AS updated_at
 `
+
+// MySQL returns DECIMAL columns as text ("28.0000000") and BOOLEAN as 1 / 0.
+// We convert them so the API always sends real numbers and true / false.
+function formatCountry(row) {
+  if (!row) return null
+
+  return {
+    ...row,
+    latitude: row.latitude === null ? null : Number(row.latitude),
+    longitude: row.longitude === null ? null : Number(row.longitude),
+    area_km2: row.area_km2 === null ? null : Number(row.area_km2),
+    landlocked: row.landlocked === null ? null : Boolean(row.landlocked),
+  }
+}
 
 // Fewer fields: used for the lightweight list of all countries.
 const LIST_FIELDS = `
@@ -59,7 +72,7 @@ async function getById(id) {
     `SELECT ${PUBLIC_FIELDS} FROM countries WHERE c_id = ? LIMIT 1`,
     [id],
   )
-  return rows[0] ?? null
+  return formatCountry(rows[0])
 }
 
 async function getByIso2(iso2) {
@@ -67,7 +80,7 @@ async function getByIso2(iso2) {
     `SELECT ${PUBLIC_FIELDS} FROM countries WHERE c_iso2 = ? LIMIT 1`,
     [iso2],
   )
-  return rows[0] ?? null
+  return formatCountry(rows[0])
 }
 
 async function getByIso3(iso3) {
@@ -75,7 +88,7 @@ async function getByIso3(iso3) {
     `SELECT ${PUBLIC_FIELDS} FROM countries WHERE c_iso3 = ? LIMIT 1`,
     [iso3],
   )
-  return rows[0] ?? null
+  return formatCountry(rows[0])
 }
 
 async function search(filters) {
@@ -139,7 +152,7 @@ async function search(filters) {
     [...params, limit, offset],
   )
   const total = Number(countRows[0].total)
-  return { data: rows, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } }
+  return { data: rows.map(formatCountry), pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } }
 }
 
 // ---------- Admin: create / update / delete ----------
@@ -163,8 +176,6 @@ const COLUMNS = {
   longitude: 'c_longitude',
   area_km2: 'c_area_km2',
   landlocked: 'c_landlocked',
-  borders: 'c_borders',
-  parent_country: 'c_parent_country',
   population: 'c_population',
   languages: 'c_languages',
   demonyms: 'c_demonyms',
@@ -183,8 +194,6 @@ const COLUMNS = {
 const JSON_FIELDS = [
   'continents',
   'capitals',
-  'borders',
-  'parent_country',
   'languages',
   'demonyms',
   'currencies',

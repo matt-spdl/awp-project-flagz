@@ -1,9 +1,9 @@
 USE awp_assessment;
 
 CREATE TABLE countries (
+    -- Seeded countries use the REST Countries UUID, new countries get a random one
     c_id CHAR(36) NOT NULL PRIMARY KEY DEFAULT (UUID()),
     -- Identity
-    c_api_uuid CHAR(36),
     c_name VARCHAR(100) NOT NULL,
     c_official_name VARCHAR(200),
     c_iso2 CHAR(2) NOT NULL UNIQUE,
@@ -24,12 +24,10 @@ CREATE TABLE countries (
     c_longitude DECIMAL(10, 7),
     c_area_km2 DECIMAL(15, 2),
     c_landlocked BOOLEAN,
-    c_borders JSON,
-    c_parent_country JSON,
     -- Demographics and culture
     c_population BIGINT UNSIGNED,
-    c_languages JSON,
-    c_demonyms JSON,
+    c_languages JSON,                 -- e.g. ["Arabic", "French"]
+    c_demonyms JSON,                  -- English only, e.g. {"f": "Algerian", "m": "Algerian"}
     c_currencies JSON,
     c_timezones JSON,
     -- Government and economy

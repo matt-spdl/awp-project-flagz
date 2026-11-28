@@ -937,125 +937,132 @@ components:
       description: Public country representation. Internal synchronization fields are not exposed.
       required: [id, name, iso2, iso3, created_at, updated_at]
       properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        official_name:
-          type: string
-          nullable: true
-        iso2:
-          type: string
-          minLength: 2
-          maxLength: 2
-        iso3:
-          type: string
-          minLength: 3
-          maxLength: 3
-        description_short:
-          type: string
-          nullable: true
-        description:
-          type: string
-          nullable: true
-        flag_description:
-          type: string
-          nullable: true
-        flag_emoji:
-          type: string
-          nullable: true
-        flag_url_svg:
-          type: string
-          format: uri
-          nullable: true
-        region:
-          type: string
-          nullable: true
-        subregion:
-          type: string
-          nullable: true
+        id: { type: string, format: uuid }
+        name: { type: string, example: Algeria }
+        official_name: { type: string, nullable: true, example: "People's Democratic Republic of Algeria" }
+        iso2: { type: string, minLength: 2, maxLength: 2, example: DZ }
+        iso3: { type: string, minLength: 3, maxLength: 3, example: DZA }
+        description_short: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        flag_description: { type: string, nullable: true }
+        flag_emoji: { type: string, nullable: true, example: 🇩🇿 }
+        flag_url_svg: { type: string, format: uri, nullable: true }
+        region: { type: string, nullable: true, example: Africa }
+        subregion: { type: string, nullable: true, example: Northern Africa }
         continents:
           type: array
           nullable: true
-          items: {}
+          items: { type: string, enum: [Africa, Antarctica, Asia, Europe, North America, Oceania, South America] }
         capitals:
           type: array
           nullable: true
-          items: {}
-        latitude:
-          type: number
-          nullable: true
-        longitude:
-          type: number
-          nullable: true
-        area_km2:
-          type: number
-          nullable: true
-        landlocked:
-          type: boolean
-          nullable: true
-        borders:
-          type: array
-          nullable: true
-          items: {}
-        parent_country:
-          type: object
-          nullable: true
-          additionalProperties: true
-        population:
-          type: integer
-          format: int64
-          nullable: true
+          items: { $ref: '#/components/schemas/CountryCapital' }
+        latitude: { type: number, nullable: true, example: 28 }
+        longitude: { type: number, nullable: true, example: 3 }
+        area_km2: { type: number, nullable: true, example: 2381741 }
+        landlocked: { type: boolean, nullable: true, example: false }
+        population: { type: integer, format: int64, nullable: true, example: 47400000 }
         languages:
           type: array
           nullable: true
-          items: {}
+          items: { type: string }
+          example: [Arabic]
         demonyms:
-          type: object
+          allOf: [{ $ref: '#/components/schemas/CountryDemonyms' }]
           nullable: true
-          additionalProperties: true
         currencies:
           type: array
           nullable: true
-          items: {}
+          items: { $ref: '#/components/schemas/CountryCurrency' }
         timezones:
           type: array
           nullable: true
-          items: {}
-        government_type:
-          type: string
-          nullable: true
+          items: { type: string, example: 'UTC+01:00' }
+        government_type: { type: string, nullable: true }
         memberships:
-          type: object
+          allOf: [{ $ref: '#/components/schemas/CountryMemberships' }]
           nullable: true
-          additionalProperties: true
         units:
+          allOf: [{ $ref: '#/components/schemas/CountryUnits' }]
+          nullable: true
+        official_website: { type: string, format: uri, nullable: true }
+        wikipedia_url: { type: string, format: uri, nullable: true }
+        google_maps_url: { type: string, format: uri, nullable: true }
+        open_street_maps_url: { type: string, format: uri, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CountryCapital:
+      type: object
+      additionalProperties: false
+      required: [name, attributes, coordinates]
+      properties:
+        name: { type: string, maxLength: 100, example: Algiers }
+        attributes:
           type: object
-          nullable: true
-          additionalProperties: true
-        official_website:
-          type: string
-          format: uri
-          nullable: true
-        wikipedia_url:
-          type: string
-          format: uri
-          nullable: true
-        google_maps_url:
-          type: string
-          format: uri
-          nullable: true
-        open_street_maps_url:
-          type: string
-          format: uri
-          nullable: true
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
+          additionalProperties: false
+          required: [primary, administrative, constitutional, executive, judicial, legislative]
+          properties:
+            primary: { type: boolean, example: true }
+            administrative: { type: boolean, example: false }
+            constitutional: { type: boolean, example: false }
+            executive: { type: boolean, example: false }
+            judicial: { type: boolean, example: false }
+            legislative: { type: boolean, example: false }
+        coordinates:
+          type: object
+          additionalProperties: false
+          required: [lat, lng]
+          properties:
+            lat: { type: number, minimum: -90, maximum: 90, example: 36.75 }
+            lng: { type: number, minimum: -180, maximum: 180, example: 3.05 }
+
+    CountryDemonyms:
+      type: object
+      description: English only
+      additionalProperties: false
+      required: [f, m]
+      properties:
+        f: { type: string, maxLength: 100, example: Algerian }
+        m: { type: string, maxLength: 100, example: Algerian }
+
+    CountryCurrency:
+      type: object
+      additionalProperties: false
+      required: [code, name, symbol]
+      properties:
+        code: { type: string, pattern: '^[A-Za-z]{3}$', example: DZD }
+        name: { type: string, maxLength: 100, example: Algerian dinar }
+        symbol: { type: string, maxLength: 10, example: د.ج }
+
+    CountryMemberships:
+      type: object
+      description: true / false for each organisation (all keys required)
+      additionalProperties: false
+      required: [african_union, arab_league, asean, brics, commonwealth, eu, eurozone, g20, g7, nato, oecd, opec, schengen, un]
+      properties:
+        african_union: { type: boolean }
+        arab_league: { type: boolean }
+        asean: { type: boolean }
+        brics: { type: boolean }
+        commonwealth: { type: boolean }
+        eu: { type: boolean }
+        eurozone: { type: boolean }
+        g20: { type: boolean }
+        g7: { type: boolean }
+        nato: { type: boolean }
+        oecd: { type: boolean }
+        opec: { type: boolean }
+        schengen: { type: boolean }
+        un: { type: boolean }
+
+    CountryUnits:
+      type: object
+      additionalProperties: false
+      required: [temperature_scale, measurement_system]
+      properties:
+        temperature_scale: { type: string, enum: [Celsius, Fahrenheit] }
+        measurement_system: { type: string, enum: [metric, imperial] }
 
     CountryResponse:
       type: object
@@ -1562,44 +1569,55 @@ components:
     CountryWriteRequest:
       type: object
       additionalProperties: false
-      description: Fields an admin can send. Optional fields accept null to empty them.
+      description: >
+        Fields an admin can send. Optional fields accept null to empty them.
+        JSON fields (capitals, languages, demonyms, currencies, timezones, memberships, units)
+        are replaced completely: send the whole value with your change.
       properties:
         name: { type: string, maxLength: 100, example: Testland }
         official_name: { type: string, nullable: true, maxLength: 200 }
-        iso2: { type: string, minLength: 2, maxLength: 2, example: TL }
-        iso3: { type: string, minLength: 3, maxLength: 3, example: TST }
+        iso2: { type: string, pattern: '^[A-Za-z]{2}$', example: TL }
+        iso3: { type: string, pattern: '^[A-Za-z]{3}$', example: TST }
         description_short: { type: string, nullable: true }
         description: { type: string, nullable: true }
         flag_description: { type: string, nullable: true }
-        flag_emoji: { type: string, nullable: true }
+        flag_emoji: { type: string, nullable: true, maxLength: 10 }
         flag_url_svg: { type: string, format: uri, nullable: true }
-        region:
-          type: string
-          nullable: true
-          enum: [Africa, Americas, Antarctic, Asia, Europe, Oceania]
-        subregion: { type: string, nullable: true }
+        region: { type: string, nullable: true, enum: [Africa, Americas, Antarctic, Asia, Europe, Oceania] }
+        subregion: { type: string, nullable: true, maxLength: 100 }
         continents:
           type: array
           nullable: true
           minItems: 1
-          items:
-            type: string
-            enum: [Africa, Antarctica, Asia, Europe, North America, Oceania, South America]
-        capitals: { nullable: true, description: Any JSON value }
+          items: { type: string, enum: [Africa, Antarctica, Asia, Europe, North America, Oceania, South America] }
+        capitals:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/CountryCapital' }
         latitude: { type: number, nullable: true, minimum: -90, maximum: 90 }
         longitude: { type: number, nullable: true, minimum: -180, maximum: 180 }
         area_km2: { type: number, nullable: true, minimum: 0 }
         landlocked: { type: boolean, nullable: true }
-        borders: { type: array, nullable: true, items: { type: string } }
-        parent_country: { nullable: true, description: Any JSON value }
         population: { type: integer, nullable: true, minimum: 0 }
-        languages: { nullable: true, description: Any JSON value }
-        demonyms: { nullable: true, description: Any JSON value }
-        currencies: { nullable: true, description: Any JSON value }
-        timezones: { type: array, nullable: true, items: { type: string } }
-        government_type: { type: string, nullable: true }
-        memberships: { nullable: true, description: Any JSON value }
-        units: { nullable: true, description: Any JSON value }
+        languages: { type: array, nullable: true, items: { type: string, maxLength: 100 } }
+        demonyms:
+          allOf: [{ $ref: '#/components/schemas/CountryDemonyms' }]
+          nullable: true
+        currencies:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/CountryCurrency' }
+        timezones:
+          type: array
+          nullable: true
+          items: { type: string, pattern: '^UTC([+-][0-9]{2}:[0-9]{2})?$', example: 'UTC+01:00' }
+        government_type: { type: string, nullable: true, maxLength: 150 }
+        memberships:
+          allOf: [{ $ref: '#/components/schemas/CountryMemberships' }]
+          nullable: true
+        units:
+          allOf: [{ $ref: '#/components/schemas/CountryUnits' }]
+          nullable: true
         official_website: { type: string, format: uri, nullable: true }
         wikipedia_url: { type: string, format: uri, nullable: true }
         google_maps_url: { type: string, format: uri, nullable: true }
