@@ -105,7 +105,6 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Limit'
-        - $ref: '#/components/parameters/IncludeStats'
         - name: id
           in: query
           schema:
@@ -194,8 +193,6 @@ paths:
       operationId: getUserById
       security:
         - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/IncludeStats'
       responses:
         '200':
           description: User found
@@ -215,7 +212,9 @@ paths:
     patch:
       tags: [Users]
       summary: Update a user
-      description: Update a user profile or role according to the caller's permissions.
+      description: >
+        Update a user profile or role according to the caller's permissions.
+        An admin cannot remove their own admin role (403).
       operationId: updateUser
       security:
         - bearerAuth: []
@@ -246,7 +245,9 @@ paths:
     delete:
       tags: [Users]
       summary: Delete a user
-      description: Delete a user account after password verification.
+      description: >
+        Delete a user account after password verification.
+        An admin cannot delete their own account (403).
       operationId: deleteUser
       security:
         - bearerAuth: []
@@ -289,7 +290,7 @@ paths:
         - $ref: '#/components/parameters/Limit'
         - name: q
           in: query
-          description: Search by country name, official name, or ISO code
+          description: Search by country name, official name, or ISO2 code
           schema:
             type: string
             minLength: 1
@@ -305,22 +306,16 @@ paths:
             type: string
             minLength: 2
             maxLength: 2
-        - name: iso3
-          in: query
-          schema:
-            type: string
-            minLength: 3
-            maxLength: 3
         - name: region
           in: query
           schema:
             type: string
-            maxLength: 50
+            enum: [Africa, Americas, Antarctic, Asia, Europe, Oceania]
         - name: subregion
           in: query
           schema:
             type: string
-            maxLength: 100
+            enum: ['Eastern Africa', 'Middle Africa', 'Northern Africa', 'Southern Africa', 'Western Africa', Caribbean, 'Central America', 'North America', 'South America', 'Central Asia', 'Eastern Asia', 'South-Eastern Asia', 'Southern Asia', 'Western Asia', 'Central Europe', 'Eastern Europe', 'Northern Europe', 'Southeast Europe', 'Southern Europe', 'Western Europe', 'Australia and New Zealand', Melanesia, Micronesia, Polynesia]
         - name: continent
           in: query
           schema:
@@ -345,7 +340,7 @@ paths:
     post:
       tags: [Countries]
       summary: Create a country (admin)
-      description: Admin only. name, iso2 and iso3 are required, all the other fields are optional.
+      description: Admin only. name and iso2 are required, all the other fields are optional.
       operationId: createCountry
       security:
         - bearerAuth: []
@@ -357,7 +352,7 @@ paths:
               allOf:
                 - $ref: '#/components/schemas/CountryWriteRequest'
                 - type: object
-                  required: [name, iso2, iso3]
+                  required: [name, iso2]
       responses:
         '201':
           description: Country created
@@ -377,18 +372,17 @@ paths:
   /api/countries/all:
     get:
       tags: [Countries]
-      summary: List all countries, grouped by continent
+      summary: List all countries
       description: >
-        Return every country (without pagination, reduced set of fields) and the list of
-        continents with the ids of their countries. Each country also says if the
-        authenticated user has mastered it. A country can be in two continents
-        (e.g. Russia: Europe and Asia).
+        Return every country (without pagination, reduced set of fields), sorted by name.
+        Each country also says if the authenticated user has mastered it.
+        Filtering and grouping (by continent...) are done by the front.
       operationId: listAllCountries
       security:
         - bearerAuth: []
       responses:
         '200':
-          description: All countries (sorted by name) and all continents (sorted by name)
+          description: All countries, sorted by name
           content:
             application/json:
               schema:
@@ -398,47 +392,33 @@ paths:
                     type: boolean
                     example: true
                   data:
-                    type: object
-                    properties:
-                      countries:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            id: { type: string, format: uuid }
-                            name: { type: string, example: France }
-                            official_name: { type: string, nullable: true }
-                            iso2: { type: string, example: FR }
-                            iso3: { type: string, example: FRA }
-                            flag_url_svg: { type: string, nullable: true }
-                            continents:
-                              type: array
-                              items: { type: string }
-                              example: [Europe]
-                            region: { type: string, nullable: true, example: Europe }
-                            subregion: { type: string, nullable: true, example: Western Europe }
-                            capitals: { nullable: true, description: JSON list of capitals }
-                            created_at: { type: string, format: date-time }
-                            updated_at: { type: string, format: date-time }
-                            mastered:
-                              type: boolean
-                              description: true if the authenticated user has mastered this country
-                            mastered_at:
-                              type: string
-                              format: date-time
-                              nullable: true
-                              description: When the user mastered it, null if not mastered
-                      continents:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            name: { type: string, example: Europe }
-                            country_count: { type: integer, example: 55 }
-                            mastered_count: { type: integer, example: 5 }
-                            country_ids:
-                              type: array
-                              items: { type: string, format: uuid }
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string, example: France }
+                        official_name: { type: string, nullable: true }
+                        iso2: { type: string, example: FR }
+                        flag_url_svg: { type: string, nullable: true }
+                        continents:
+                          type: array
+                          nullable: true
+                          items: { type: string }
+                          example: [Europe]
+                        region: { type: string, nullable: true, example: Europe }
+                        subregion: { type: string, nullable: true, example: Western Europe }
+                        capitals: { nullable: true, description: JSON list of capitals }
+                        created_at: { type: string, format: date-time }
+                        updated_at: { type: string, format: date-time }
+                        mastered:
+                          type: boolean
+                          description: true if the authenticated user has mastered this country
+                        mastered_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                          description: When the user mastered it, null if not mastered
                   meta:
                     nullable: true
                   error:
@@ -449,10 +429,11 @@ paths:
   /api/countries/geography:
     get:
       tags: [Countries]
-      summary: List continents, regions and subregions
+      summary: List continents (with country counts), regions and subregions
       description: >
-        Every continent, region and subregion found in the countries table, with the
-        number of countries. Used for drop-down lists (quiz setup, admin forms...).
+        The fixed lists of continents, regions and subregions. Only continents have a
+        number of countries, since they are what users filter on (explore, quiz setup).
+        Regions and subregions are for the admin drop-down lists.
       operationId: getCountriesGeography
       security:
         - bearerAuth: []
@@ -483,14 +464,10 @@ paths:
                           type: object
                           properties:
                             name: { type: string, example: Europe }
-                            country_count: { type: integer, example: 53 }
                             subregions:
                               type: array
-                              items:
-                                type: object
-                                properties:
-                                  name: { type: string, example: Western Europe }
-                                  country_count: { type: integer, example: 8 }
+                              items: { type: string }
+                              example: [Central Europe, Eastern Europe, Northern Europe]
                   meta:
                     nullable: true
                   error:
@@ -508,30 +485,6 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/CountryIso2'
-      responses:
-        '200':
-          description: Country found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CountryResponse'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '404':
-          $ref: '#/components/responses/CountryNotFound'
-
-  /api/countries/iso3/{code}:
-    get:
-      tags: [Countries]
-      summary: Get a country by ISO3 code
-      description: Return one country using its ISO 3166-1 alpha-3 code.
-      operationId: getCountryByIso3
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/CountryIso3'
       responses:
         '200':
           description: Country found
@@ -785,13 +738,6 @@ components:
       bearerFormat: JWT
 
   parameters:
-    IncludeStats:
-      name: include
-      in: query
-      description: Send "stats" to add the quiz statistics of the user(s) in a "stats" field
-      schema:
-        type: string
-        enum: [stats]
     UserId:
       name: id
       in: path
@@ -826,16 +772,6 @@ components:
         minLength: 2
         maxLength: 2
         pattern: '^[A-Za-z]{2}$'
-    CountryIso3:
-      name: code
-      in: path
-      required: true
-      description: ISO 3166-1 alpha-3 country code
-      schema:
-        type: string
-        minLength: 3
-        maxLength: 3
-        pattern: '^[A-Za-z]{3}$'
     Page:
       name: page
       in: query
@@ -904,7 +840,7 @@ components:
 
     User:
       type: object
-      required: [id, username, display_name, role, created_at, updated_at]
+      required: [id, username, display_name, role, created_at, updated_at, stats]
       properties:
         id:
           type: string
@@ -935,13 +871,12 @@ components:
     Country:
       type: object
       description: Public country representation. Internal synchronization fields are not exposed.
-      required: [id, name, iso2, iso3, created_at, updated_at]
+      required: [id, name, iso2, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         name: { type: string, example: Algeria }
         official_name: { type: string, nullable: true, example: "People's Democratic Republic of Algeria" }
         iso2: { type: string, minLength: 2, maxLength: 2, example: DZ }
-        iso3: { type: string, minLength: 3, maxLength: 3, example: DZA }
         description_short: { type: string, nullable: true }
         description: { type: string, nullable: true }
         flag_description: { type: string, nullable: true }
@@ -1248,20 +1183,14 @@ components:
           type: boolean
           example: true
         data:
-          type: object
-          required: [id, username, display_name, role, token]
-          properties:
-            id:
-              type: string
-              format: uuid
-            username:
-              type: string
-            display_name:
-              type: string
-            role:
-              $ref: '#/components/schemas/UserRole'
-            token:
-              type: string
+          description: The user (with stats) and the token
+          allOf:
+            - $ref: '#/components/schemas/User'
+            - type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
         meta:
           nullable: true
           example: null
@@ -1540,7 +1469,7 @@ components:
 
     UserStats:
       type: object
-      description: Only present when the request contains ?include=stats
+      description: Quiz statistics, always included with the user
       properties:
         mastered_countries:
           type: integer
@@ -1577,14 +1506,17 @@ components:
         name: { type: string, maxLength: 100, example: Testland }
         official_name: { type: string, nullable: true, maxLength: 200 }
         iso2: { type: string, pattern: '^[A-Za-z]{2}$', example: TL }
-        iso3: { type: string, pattern: '^[A-Za-z]{3}$', example: TST }
         description_short: { type: string, nullable: true }
         description: { type: string, nullable: true }
         flag_description: { type: string, nullable: true }
         flag_emoji: { type: string, nullable: true, maxLength: 10 }
         flag_url_svg: { type: string, format: uri, nullable: true }
         region: { type: string, nullable: true, enum: [Africa, Americas, Antarctic, Asia, Europe, Oceania] }
-        subregion: { type: string, nullable: true, maxLength: 100 }
+        subregion:
+          type: string
+          nullable: true
+          description: Must belong to the region when both are sent
+          enum: ['Eastern Africa', 'Middle Africa', 'Northern Africa', 'Southern Africa', 'Western Africa', Caribbean, 'Central America', 'North America', 'South America', 'Central Asia', 'Eastern Asia', 'South-Eastern Asia', 'Southern Asia', 'Western Asia', 'Central Europe', 'Eastern Europe', 'Northern Europe', 'Southeast Europe', 'Southern Europe', 'Western Europe', 'Australia and New Zealand', Melanesia, Micronesia, Polynesia]
         continents:
           type: array
           nullable: true
