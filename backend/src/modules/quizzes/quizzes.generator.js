@@ -1,14 +1,24 @@
-// Every question keeps the same keys (index, type, prompt, choices, correct_choice_id)
-// We implement quiz type in case we want to add more types in the future, like "country name to flag" or "capital to country".
+// This file creates the questions of a quiz.
+// It only receives a list of countries and returns questions.
+
+// Every question has the same keys: index, type, prompt, choices and correct_choice_id.
+// Only "flag_choice" exists today, but keeping the same keys means we can add other
+// quiz types later (like "capital to country") without changing the database or the front.
+
 const QUIZ_TYPE = 'flag_choice'
+
+// Each question has 4 choices, called A, B, C and D
 const CHOICE_IDS = ['A', 'B', 'C', 'D']
 
-// These territories use exactly the same flag as another country so they are never mixed in the same question.
+// Some territories use exactly the same flag as another country.
+// If they were in the same question, the user would see two right answers,
+// so we never put them together.
 const SAME_FLAG_GROUPS = [
   ['US', 'UM'],
   ['NO', 'BV', 'SJ'],
 ]
 
+// Returns true when the two countries share the same flag (they are in the same group)
 function haveSameFlag(countryA, countryB) {
   for (const group of SAME_FLAG_GROUPS) {
     if (group.includes(countryA.iso2) && group.includes(countryB.iso2)) {
@@ -18,11 +28,12 @@ function haveSameFlag(countryA, countryB) {
   return false
 }
 
+// Returns a copy of the list in a random order
 function shuffle(items) {
   const result = [...items]
 
-  // It's the Fisher-Yates shuffle algorithm
-  // It randomly swaps each item with another one including itself.
+  // This is the Fisher-Yates shuffle algorithm: we go from the end of the list to the start,
+  // and swap each item with a random item before it or with itself.
   for (let i = result.length - 1; i > 0; i--) {
     const randomIndex = Math.floor(Math.random() * (i + 1))
     const temp = result[i]
@@ -33,8 +44,10 @@ function shuffle(items) {
   return result
 }
 
-// Focus on undiscovered countries means that the user will get new countries first.
+// Chooses the countries the user will have to guess.
+// With "focus on undiscovered" the user gets the countries they have not found yet.
 function pickCountries(countries, questionCount, masteredCountryIds, focusUndiscovered) {
+  // For normal quiz we just take random countries
   if (!focusUndiscovered) {
     return shuffle(countries).slice(0, questionCount)
   }
@@ -42,23 +55,28 @@ function pickCountries(countries, questionCount, masteredCountryIds, focusUndisc
   const undiscovered = countries.filter((country) => !masteredCountryIds.includes(country.id))
   const mastered = countries.filter((country) => masteredCountryIds.includes(country.id))
 
-  // Mastered countries only fill the gaps when there are not enough new ones
+  // Mastered countries are only used when there are
+  // not enough new ones to reach the number of questions.
   const selected = [...shuffle(undiscovered), ...shuffle(mastered)].slice(0, questionCount)
 
-  // Otherwise the mastered countries would always be the last questions
+  // We shuffle one more time, or the mastered countries would always be the last questions
   return shuffle(selected)
 }
 
+// Creates one question based on a flag to guess and 4 country names to choose from
 function buildFlagQuestion(country, allCountries, index) {
-  // We need to pick wrong choices that don't have the same flag as the right one.
+  // The wrong choices can be any other country, except the ones with the same flag
   const otherCountries = allCountries.filter((other) => {
     return other.id !== country.id && !haveSameFlag(other, country)
   })
-  // We shuffle the wrong choices so the user doesn't always see the same countries in the same order.
+
+  // We take 3 random wrong choices (4 choices minus the right one)
   const wrongCountries = shuffle(otherCountries).slice(0, CHOICE_IDS.length - 1)
 
+  // We mix the right answer with the wrong ones, so it is not always at the same place
   const choiceCountries = shuffle([country, ...wrongCountries])
 
+  // We give each country a letter (A, B, C, D) and remember which letter is the right one
   const choices = {}
   let correctChoiceId = null
 
@@ -76,6 +94,8 @@ function buildFlagQuestion(country, allCountries, index) {
     }
   })
 
+  // In this json object "prompt" is what the user sees (the flag)
+  // "choices" are the possible answers
   return {
     index,
     type: QUIZ_TYPE,
@@ -85,12 +105,14 @@ function buildFlagQuestion(country, allCountries, index) {
   }
 }
 
+// The main function, used by the controller. It creates all the questions of a new quiz
 function generateFlagQuestions({
   countries,
   questionCount,
   masteredCountryIds,
   focusUndiscovered,
 }) {
+  // First we choose the countries to guess
   const askedCountries = pickCountries(
     countries,
     questionCount,
@@ -98,6 +120,8 @@ function generateFlagQuestions({
     focusUndiscovered,
   )
 
+  // then we build one question for each of them.
+  // The wrong choices come from all the countries of the quiz, not only the asked ones.
   return askedCountries.map((country, index) => buildFlagQuestion(country, countries, index))
 }
 
