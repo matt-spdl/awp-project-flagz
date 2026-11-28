@@ -65,7 +65,7 @@ function formatAttempt(attempt) {
     answered_questions: attempt.answers.length,
     current_question_index: attempt.current_question_index,
     total_questions: attempt.total_questions,
-    regions: attempt.regions,
+    continents: attempt.continents,
     focus_undiscovered: attempt.focus_undiscovered,
     last_answered_at: attempt.last_answered_at,
     created_at: attempt.created_at,
@@ -76,16 +76,16 @@ function formatAttempt(attempt) {
 
 // POST /quizzes : generates a new quiz from the user's configuration
 async function create(req, res) {
-  const { question_count, regions, focus_undiscovered } = req.validated.body
+  const { question_count, continents, focus_undiscovered } = req.validated.body
   const userId = req.user.id
 
-  const countries = await quizzesRepository.getCountriesForQuiz(regions)
+  const countries = await quizzesRepository.getCountriesForQuiz(continents)
 
   if (countries.length < question_count) {
     throw new HttpError(
       400,
       'NOT_ENOUGH_COUNTRIES',
-      `Only ${countries.length} countries match these regions. Choose fewer questions or more regions.`,
+      `Only ${countries.length} countries match these continents. Choose fewer questions or more continents.`,
     )
   }
 
@@ -109,7 +109,7 @@ async function create(req, res) {
     attempt = await quizzesRepository.create({
       userId,
       quizType: QUIZ_TYPE,
-      regions: regions ?? null,
+      continents: continents ?? null,
       focusUndiscovered: focus_undiscovered,
       questions,
     })
@@ -123,6 +123,26 @@ async function create(req, res) {
     }
     throw error
   }
+
+  return sendApiResponse(res, { status: 201, data: formatAttempt(attempt) })
+}
+
+// POST /quizzes/:id/replay : creates a new quiz with exactly the same questions
+// (same countries, same choices) and the same configuration as an old quiz.
+// The old quiz is not changed.
+async function replay(req, res) {
+  const userId = req.user.id
+  const source = await quizzesRepository.getById(req.validated.params.id, userId)
+
+  if (!source) throw quizNotFound()
+
+  const attempt = await quizzesRepository.create({
+    userId,
+    quizType: source.quiz_type,
+    continents: source.continents,
+    focusUndiscovered: source.focus_undiscovered,
+    questions: source.questions,
+  })
 
   return sendApiResponse(res, { status: 201, data: formatAttempt(attempt) })
 }
@@ -234,4 +254,4 @@ async function answer(req, res) {
   })
 }
 
-export { create, search, getById, answer }
+export { create, replay, search, getById, answer }

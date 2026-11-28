@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import connection from '../../config/database.js'
 
 const PUBLIC_FIELDS = `
@@ -22,11 +23,34 @@ const PUBLIC_FIELDS = `
 const LIST_FIELDS = `
   c_id AS id, c_name AS name, c_official_name AS official_name,
   c_iso2 AS iso2, c_iso3 AS iso3, c_flag_url_svg AS flag_url_svg, c_continents AS continents,
+  c_region AS region, c_subregion AS subregion,
   c_capitals AS capitals, c_created_at AS created_at, c_updated_at AS updated_at
 `
 
-async function getAll() {
-  const [rows] = await connection.execute(`SELECT ${LIST_FIELDS} FROM countries ORDER BY c_name ASC`)
+// All the countries, with "mastered" = has this user found this country?
+// LEFT JOIN keeps every country: m.user_id is NULL when the country is not mastered.
+async function getAll(userId) {
+  const [rows] = await connection.execute(
+    `SELECT ${LIST_FIELDS},
+       m.user_id IS NOT NULL AS mastered,
+       m.created_at AS mastered_at
+     FROM countries
+     LEFT JOIN user_mastered_countries m
+       ON m.country_id = c_id AND m.user_id = ?
+     ORDER BY c_name ASC`,
+    [userId],
+  )
+
+  // MySQL returns 1 / 0: we convert it to true / false
+  return rows.map((row) => ({ ...row, mastered: Boolean(row.mastered) }))
+}
+
+// Continent, region and subregion of every country (used to build the lists of values)
+async function getGeography() {
+  const [rows] = await connection.execute(
+    `SELECT c_continents AS continents, c_region AS region, c_subregion AS subregion
+     FROM countries`,
+  )
   return rows
 }
 
@@ -118,4 +142,109 @@ async function search(filters) {
   return { data: rows, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } }
 }
 
-export { getAll, getById, getByIso2, getByIso3, search }
+// ---------- Admin: create / update / delete ----------
+
+// Name used in the API -> name of the column in the database
+const COLUMNS = {
+  name: 'c_name',
+  official_name: 'c_official_name',
+  iso2: 'c_iso2',
+  iso3: 'c_iso3',
+  description_short: 'c_description_short',
+  description: 'c_description',
+  flag_description: 'c_flag_description',
+  flag_emoji: 'c_flag_emoji',
+  flag_url_svg: 'c_flag_url_svg',
+  region: 'c_region',
+  subregion: 'c_subregion',
+  continents: 'c_continents',
+  capitals: 'c_capitals',
+  latitude: 'c_latitude',
+  longitude: 'c_longitude',
+  area_km2: 'c_area_km2',
+  landlocked: 'c_landlocked',
+  borders: 'c_borders',
+  parent_country: 'c_parent_country',
+  population: 'c_population',
+  languages: 'c_languages',
+  demonyms: 'c_demonyms',
+  currencies: 'c_currencies',
+  timezones: 'c_timezones',
+  government_type: 'c_government_type',
+  memberships: 'c_memberships',
+  units: 'c_units',
+  official_website: 'c_official_website',
+  wikipedia_url: 'c_wikipedia_url',
+  google_maps_url: 'c_google_maps_url',
+  open_street_maps_url: 'c_open_street_maps_url',
+}
+
+// Columns stored as JSON: the value must be converted to text with JSON.stringify
+const JSON_FIELDS = [
+  'continents',
+  'capitals',
+  'borders',
+  'parent_country',
+  'languages',
+  'demonyms',
+  'currencies',
+  'timezones',
+  'memberships',
+  'units',
+]
+
+// Converts a value sent by the API into a value for the database
+function toDatabaseValue(field, value) {
+  if (value === null) return null
+  if (JSON_FIELDS.includes(field)) return JSON.stringify(value)
+  return value
+}
+
+async function create(country) {
+  const id = randomUUID()
+  const columns = ['c_id']
+  const values = [id]
+
+  for (const field in country) {
+    columns.push(COLUMNS[field])
+    values.push(toDatabaseValue(field, country[field]))
+  }
+
+  // One "?" per value: "VALUES (?, ?, ?)"
+  const placeholders = values.map(() => '?').join(', ')
+
+  await connection.execute(
+    `INSERT INTO countries (${columns.join(', ')}) VALUES (${placeholders})`,
+    values,
+  )
+
+  return getById(id)
+}
+
+// Only updates the fields that were sent. Returns null if the country does not exist.
+async function update(id, changes) {
+  const fields = []
+  const values = []
+
+  for (const field in changes) {
+    fields.push(`${COLUMNS[field]} = ?`)
+    values.push(toDatabaseValue(field, changes[field]))
+  }
+
+  values.push(id)
+
+  const [result] = await connection.execute(
+    `UPDATE countries SET ${fields.join(', ')} WHERE c_id = ?`,
+    values,
+  )
+
+  if (result.affectedRows === 0) return null
+  return getById(id)
+}
+
+async function remove(id) {
+  const [result] = await connection.execute('DELETE FROM countries WHERE c_id = ?', [id])
+  return result.affectedRows > 0
+}
+
+export { getAll, getGeography, getById, getByIso2, getByIso3, search, create, update, remove }

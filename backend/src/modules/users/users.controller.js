@@ -9,11 +9,27 @@ async function getById(req, res) {
 
   if (!user) throw new HttpError(404, "USER_NOT_FOUND", "The requested user was not found.");
 
+  // ?include=stats adds the quiz statistics of the user
+  if (req.validated.query.include === "stats") {
+    const statsByUserId = await usersRepository.getStatsByUserIds([user.id]);
+    user.stats = statsByUserId[user.id];
+  }
+
   return sendApiResponse(res, { data: user });
 }
 
 async function search(req, res) {
   const result = await usersRepository.search(req.validated.query);
+
+  // ?include=stats adds the quiz statistics of each user of the page
+  if (req.validated.query.include === "stats") {
+    const userIds = result.data.map((user) => user.id);
+    const statsByUserId = await usersRepository.getStatsByUserIds(userIds);
+
+    for (const user of result.data) {
+      user.stats = statsByUserId[user.id];
+    }
+  }
 
   return sendApiResponse(res, { data: result.data, meta: result.pagination });
 }

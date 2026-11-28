@@ -10,11 +10,15 @@ const search = z.object({
     created_from: z.iso.date().optional(),
     created_to: z.iso.date().optional(),
     last_login: z.enum(['never', 'logged_in']).optional(),
+    include: z.enum(['stats']).optional(),
   }),
 })
 
 const getById = z.object({
   params: z.object({ id: schema.uuid }),
+  query: z.object({
+    include: z.enum(['stats']).optional(),
+  }),
 })
 
 const create = z.object({

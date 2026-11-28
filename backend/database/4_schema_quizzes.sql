@@ -14,7 +14,7 @@ CREATE TABLE quiz_attempts (
     current_question_index INT UNSIGNED NOT NULL DEFAULT 0,
     total_questions INT UNSIGNED NOT NULL,
     -- Configuration chosen by the user
-    regions JSON NULL,                -- e.g. ["Europe", "Asia"], NULL = all regions
+    continents JSON NULL,             -- e.g. ["Europe", "Asia"], NULL = all continents
     focus_undiscovered BOOLEAN NOT NULL DEFAULT FALSE,
     -- Questions generated at creation (with the correct answers)
     questions JSON NOT NULL,

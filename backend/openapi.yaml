@@ -105,6 +105,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/IncludeStats'
         - name: id
           in: query
           schema:
@@ -193,6 +194,8 @@ paths:
       operationId: getUserById
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IncludeStats'
       responses:
         '200':
           description: User found
@@ -322,7 +325,7 @@ paths:
           in: query
           schema:
             type: string
-            maxLength: 100
+            enum: [Africa, Antarctica, Asia, Europe, North America, Oceania, South America]
         - name: landlocked
           in: query
           schema:
@@ -339,17 +342,159 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
+    post:
+      tags: [Countries]
+      summary: Create a country (admin)
+      description: Admin only. name, iso2 and iso3 are required, all the other fields are optional.
+      operationId: createCountry
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CountryWriteRequest'
+                - type: object
+                  required: [name, iso2, iso3]
+      responses:
+        '201':
+          description: Country created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountryResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/DuplicateEntry'
+
   /api/countries/all:
     get:
       tags: [Countries]
-      summary: List all countries
-      description: Return every country (without pagination), with a reduced set of fields.
+      summary: List all countries, grouped by continent
+      description: >
+        Return every country (without pagination, reduced set of fields) and the list of
+        continents with the ids of their countries. Each country also says if the
+        authenticated user has mastered it. A country can be in two continents
+        (e.g. Russia: Europe and Asia).
       operationId: listAllCountries
       security:
         - bearerAuth: []
       responses:
         '200':
-          description: All countries, sorted by name
+          description: All countries (sorted by name) and all continents (sorted by name)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      countries:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: string, format: uuid }
+                            name: { type: string, example: France }
+                            official_name: { type: string, nullable: true }
+                            iso2: { type: string, example: FR }
+                            iso3: { type: string, example: FRA }
+                            flag_url_svg: { type: string, nullable: true }
+                            continents:
+                              type: array
+                              items: { type: string }
+                              example: [Europe]
+                            region: { type: string, nullable: true, example: Europe }
+                            subregion: { type: string, nullable: true, example: Western Europe }
+                            capitals: { nullable: true, description: JSON list of capitals }
+                            created_at: { type: string, format: date-time }
+                            updated_at: { type: string, format: date-time }
+                            mastered:
+                              type: boolean
+                              description: true if the authenticated user has mastered this country
+                            mastered_at:
+                              type: string
+                              format: date-time
+                              nullable: true
+                              description: When the user mastered it, null if not mastered
+                      continents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            name: { type: string, example: Europe }
+                            country_count: { type: integer, example: 55 }
+                            mastered_count: { type: integer, example: 5 }
+                            country_ids:
+                              type: array
+                              items: { type: string, format: uuid }
+                  meta:
+                    nullable: true
+                  error:
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /api/countries/geography:
+    get:
+      tags: [Countries]
+      summary: List continents, regions and subregions
+      description: >
+        Every continent, region and subregion found in the countries table, with the
+        number of countries. Used for drop-down lists (quiz setup, admin forms...).
+      operationId: getCountriesGeography
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lists of values, sorted by name
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      continents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            name: { type: string, example: Europe }
+                            country_count: { type: integer, example: 55 }
+                      regions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            name: { type: string, example: Europe }
+                            country_count: { type: integer, example: 53 }
+                            subregions:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  name: { type: string, example: Western Europe }
+                                  country_count: { type: integer, example: 8 }
+                  meta:
+                    nullable: true
+                  error:
+                    nullable: true
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
@@ -424,6 +569,63 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/CountryNotFound'
+    patch:
+      tags: [Countries]
+      summary: Update a country (admin)
+      description: Admin only. Only the fields sent are updated. Send null to empty a field.
+      operationId: updateCountry
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CountryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountryWriteRequest'
+      responses:
+        '200':
+          description: Country updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountryResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CountryNotFound'
+        '409':
+          $ref: '#/components/responses/DuplicateEntry'
+    delete:
+      tags: [Countries]
+      summary: Delete a country (admin)
+      description: Admin only. Also removes the country from the users' mastered countries.
+      operationId: deleteCountry
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CountryId'
+      responses:
+        '200':
+          description: Country deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteUserResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CountryNotFound'
+
   /api/quizzes:
     post:
       tags: [Quizzes]
@@ -499,6 +701,32 @@ paths:
         '404':
           $ref: '#/components/responses/QuizNotFound'
 
+  /api/quizzes/{id}/replay:
+    post:
+      tags: [Quizzes]
+      summary: Replay a quiz
+      description: >
+        Create a new quiz with exactly the same questions and configuration as one of
+        the user's quizzes (finished or not). The original quiz is not changed.
+      operationId: replayQuiz
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/QuizId'
+      responses:
+        '201':
+          description: New quiz created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/QuizNotFound'
+
   /api/quizzes/{id}/answers:
     post:
       tags: [Quizzes]
@@ -557,6 +785,13 @@ components:
       bearerFormat: JWT
 
   parameters:
+    IncludeStats:
+      name: include
+      in: query
+      description: Send "stats" to add the quiz statistics of the user(s) in a "stats" field
+      schema:
+        type: string
+        enum: [stats]
     UserId:
       name: id
       in: path
@@ -694,6 +929,8 @@ components:
         updated_at:
           type: string
           format: date-time
+        stats:
+          $ref: '#/components/schemas/UserStats'
 
     Country:
       type: object
@@ -1116,13 +1353,13 @@ components:
           type: integer
           enum: [5, 10, 20, 30]
           default: 10
-        regions:
+        continents:
           type: array
           minItems: 1
-          description: Leave empty to use all regions
+          description: Leave empty to use all continents
           items:
             type: string
-            enum: [Africa, Americas, Antarctic, Asia, Europe, Oceania]
+            enum: [Africa, Antarctica, Asia, Europe, North America, Oceania, South America]
         focus_undiscovered:
           type: boolean
           default: false
@@ -1214,9 +1451,10 @@ components:
           type: integer
         total_questions:
           type: integer
-        regions:
+        continents:
           type: array
           nullable: true
+          description: null = all continents
           items:
             type: string
         focus_undiscovered:
@@ -1292,3 +1530,77 @@ components:
           nullable: true
         error:
           nullable: true
+
+    UserStats:
+      type: object
+      description: Only present when the request contains ?include=stats
+      properties:
+        mastered_countries:
+          type: integer
+          example: 42
+        total_countries:
+          type: integer
+          example: 250
+        quizzes_played:
+          type: integer
+          example: 12
+        quizzes_completed:
+          type: integer
+          example: 9
+        quizzes_in_progress:
+          type: integer
+          example: 3
+        answered_questions:
+          type: integer
+          example: 110
+        average_score:
+          type: integer
+          nullable: true
+          description: Average score (%) of the completed quizzes, null if none
+          example: 74
+
+    CountryWriteRequest:
+      type: object
+      additionalProperties: false
+      description: Fields an admin can send. Optional fields accept null to empty them.
+      properties:
+        name: { type: string, maxLength: 100, example: Testland }
+        official_name: { type: string, nullable: true, maxLength: 200 }
+        iso2: { type: string, minLength: 2, maxLength: 2, example: TL }
+        iso3: { type: string, minLength: 3, maxLength: 3, example: TST }
+        description_short: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        flag_description: { type: string, nullable: true }
+        flag_emoji: { type: string, nullable: true }
+        flag_url_svg: { type: string, format: uri, nullable: true }
+        region:
+          type: string
+          nullable: true
+          enum: [Africa, Americas, Antarctic, Asia, Europe, Oceania]
+        subregion: { type: string, nullable: true }
+        continents:
+          type: array
+          nullable: true
+          minItems: 1
+          items:
+            type: string
+            enum: [Africa, Antarctica, Asia, Europe, North America, Oceania, South America]
+        capitals: { nullable: true, description: Any JSON value }
+        latitude: { type: number, nullable: true, minimum: -90, maximum: 90 }
+        longitude: { type: number, nullable: true, minimum: -180, maximum: 180 }
+        area_km2: { type: number, nullable: true, minimum: 0 }
+        landlocked: { type: boolean, nullable: true }
+        borders: { type: array, nullable: true, items: { type: string } }
+        parent_country: { nullable: true, description: Any JSON value }
+        population: { type: integer, nullable: true, minimum: 0 }
+        languages: { nullable: true, description: Any JSON value }
+        demonyms: { nullable: true, description: Any JSON value }
+        currencies: { nullable: true, description: Any JSON value }
+        timezones: { type: array, nullable: true, items: { type: string } }
+        government_type: { type: string, nullable: true }
+        memberships: { nullable: true, description: Any JSON value }
+        units: { nullable: true, description: Any JSON value }
+        official_website: { type: string, format: uri, nullable: true }
+        wikipedia_url: { type: string, format: uri, nullable: true }
+        google_maps_url: { type: string, format: uri, nullable: true }
+        open_street_maps_url: { type: string, format: uri, nullable: true }

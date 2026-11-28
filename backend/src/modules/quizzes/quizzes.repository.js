@@ -4,7 +4,7 @@ import connection from '../../config/database.js'
 // Fields returned in the list of attempts
 const SUMMARY_FIELDS = `
   id, quiz_type, status, score, current_question_index, total_questions,
-  regions, focus_undiscovered, last_answered_at, created_at, updated_at
+  continents, focus_undiscovered, last_answered_at, created_at, updated_at
 `
 function parseJson(value) {
   if (typeof value === 'string') return JSON.parse(value)
@@ -15,7 +15,7 @@ function parseJson(value) {
 function formatAttempt(row) {
   const attempt = {
     ...row,
-    regions: parseJson(row.regions),
+    continents: parseJson(row.continents),
     focus_undiscovered: Boolean(row.focus_undiscovered),
   }
 
@@ -25,18 +25,18 @@ function formatAttempt(row) {
   return attempt
 }
 
-async function getCountriesForQuiz(regions) {
+async function getCountriesForQuiz(continents) {
   let sql = `
     SELECT c_id AS id, c_name AS name, c_flag_url_svg AS flag_url_svg, c_region AS region
     FROM countries
     WHERE c_flag_url_svg IS NOT NULL`
   const params = []
 
-  if (regions && regions.length > 0) {
-    // One "?" per region: "c_region IN (?, ?, ?)"
-    const placeholders = regions.map(() => '?').join(', ')
-    sql += ` AND c_region IN (${placeholders})`
-    params.push(...regions)
+  if (continents && continents.length > 0) {
+    // c_continents is a JSON list (e.g. ["Europe", "Asia"]).
+    // JSON_OVERLAPS is true if it contains at least one of the chosen continents.
+    sql += ' AND JSON_OVERLAPS(c_continents, ?)'
+    params.push(JSON.stringify(continents))
   }
 
   const [rows] = await connection.execute(sql, params)
@@ -66,19 +66,19 @@ async function removeMasteredCountry(userId, countryId) {
   )
 }
 
-async function create({ userId, quizType, regions, focusUndiscovered, questions }) {
+async function create({ userId, quizType, continents, focusUndiscovered, questions }) {
   const id = randomUUID()
 
   await connection.execute(
     `INSERT INTO quiz_attempts
-       (id, user_id, quiz_type, total_questions, regions, focus_undiscovered, questions, answers)
+       (id, user_id, quiz_type, total_questions, continents, focus_undiscovered, questions, answers)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       userId,
       quizType,
       questions.length,
-      regions ? JSON.stringify(regions) : null,
+      continents ? JSON.stringify(continents) : null,
       focusUndiscovered,
       JSON.stringify(questions),
       JSON.stringify([]),

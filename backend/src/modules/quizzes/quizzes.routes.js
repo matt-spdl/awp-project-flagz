@@ -8,6 +8,13 @@ const router = Router()
 
 router.post('/quizzes', authenticate, validate(quizzesSchema.create), quizzesController.create)
 
+router.post(
+  '/quizzes/:id/replay',
+  authenticate,
+  validate(quizzesSchema.getById),
+  quizzesController.replay,
+)
+
 router.get('/quizzes', authenticate, validate(quizzesSchema.search), quizzesController.search)
 
 router.get('/quizzes/:id', authenticate, validate(quizzesSchema.getById), quizzesController.getById)

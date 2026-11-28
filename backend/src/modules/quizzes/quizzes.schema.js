@@ -1,15 +1,12 @@
 import { z } from 'zod'
 import * as schema from '../../utils/schema.js'
 
-// Values of the "c_region" column in the countries table
-const REGIONS = ['Africa', 'Americas', 'Antarctic', 'Asia', 'Europe', 'Oceania']
-
 const create = z.object({
   body: z
     .object({
       question_count: z.literal([5, 10, 20, 30]).default(10),
-      // Not provided = all regions
-      regions: z.array(z.enum(REGIONS)).min(1).optional(),
+      // Not provided = all continents
+      continents: z.array(schema.continent).min(1).optional(),
       focus_undiscovered: z.boolean().default(false),
     })
     .strict(),
@@ -35,4 +32,4 @@ const answer = z.object({
     .strict(),
 })
 
-export { REGIONS, create, search, getById, answer }
+export { create, search, getById, answer }

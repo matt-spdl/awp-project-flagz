@@ -201,7 +201,78 @@ async function remove(id) {
   return result.affectedRows > 0;
 }
 
+// Statistics of several users at once, computed from the quiz tables.
+// Always 3 queries, whatever the number of users (no query per user).
+// Returns an object: { userId: { mastered_countries, quizzes_played, ... } }
+async function getStatsByUserIds(userIds) {
+  const statsByUserId = {};
+
+  if (userIds.length === 0) return statsByUserId;
+
+  // One "?" per user: "user_id IN (?, ?, ?)"
+  const placeholders = userIds.map(() => "?").join(", ");
+
+  const [quizRows] = await connection.execute(
+    `SELECT
+       user_id,
+       COUNT(*) AS quizzes_played,
+       SUM(status = 'completed') AS quizzes_completed,
+       SUM(status = 'in_progress') AS quizzes_in_progress,
+       SUM(current_question_index) AS answered_questions,
+       AVG(CASE WHEN status = 'completed' THEN score END) AS average_score
+     FROM quiz_attempts
+     WHERE user_id IN (${placeholders})
+     GROUP BY user_id`,
+    userIds,
+  );
+
+  const [masteredRows] = await connection.execute(
+    `SELECT user_id, COUNT(*) AS total
+     FROM user_mastered_countries
+     WHERE user_id IN (${placeholders})
+     GROUP BY user_id`,
+    userIds,
+  );
+
+  const [countryRows] = await connection.execute(
+    "SELECT COUNT(*) AS total FROM countries",
+  );
+  const totalCountries = Number(countryRows[0].total);
+
+  // Default values: a user who never played has no row in the results above
+  for (const userId of userIds) {
+    statsByUserId[userId] = {
+      mastered_countries: 0,
+      total_countries: totalCountries,
+      quizzes_played: 0,
+      quizzes_completed: 0,
+      quizzes_in_progress: 0,
+      answered_questions: 0,
+      average_score: null, // average of the completed quizzes, null if none
+    };
+  }
+
+  // MySQL returns SUM/AVG as text: we convert them to numbers
+  for (const row of quizRows) {
+    const stats = statsByUserId[row.user_id];
+    stats.quizzes_played = Number(row.quizzes_played);
+    stats.quizzes_completed = Number(row.quizzes_completed);
+    stats.quizzes_in_progress = Number(row.quizzes_in_progress);
+    stats.answered_questions = Number(row.answered_questions);
+    if (row.average_score !== null) {
+      stats.average_score = Math.round(Number(row.average_score));
+    }
+  }
+
+  for (const row of masteredRows) {
+    statsByUserId[row.user_id].mastered_countries = Number(row.total);
+  }
+
+  return statsByUserId;
+}
+
 export {
+  getStatsByUserIds,
   getById,
   getByUsername,
   getForAuthentication,
