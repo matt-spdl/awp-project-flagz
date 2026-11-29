@@ -80,7 +80,7 @@ onBeforeUnmount(() => {
                 class="admin-trigger"
                 @click="toggleAdminDropdown"
               >
-                Admin Panel
+                Admin Panel ▾
               </button>
 
               <div v-if="isAdminDropdownOpen" class="dropdown-menu-custom">
@@ -151,7 +151,7 @@ onBeforeUnmount(() => {
                   :aria-expanded="isAdminDropdownOpen"
                   @click="toggleAdminDropdown"
                 >
-                  Admin Panel
+                  Admin Panel ▾
                 </button>
 
                 <div v-if="isAdminDropdownOpen" class="mobile-profile-actions">
@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
                     class="dropdown-item"
                     @click="isAdminDropdownOpen = false; isMobileMenuOpen = false"
                   >
-                    Admin countries
+                    Admin countries 
                   </RouterLink>
                 </div>
               </div>
