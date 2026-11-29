@@ -30,7 +30,7 @@ The countries file is already generated. To build it again from the REST Countri
 
 ```bash
 cd backend
-npm install
+npm ci
 cp .env.example .env
 npm run dev
 ```
@@ -41,7 +41,7 @@ In `.env`, fill in at least the MySQL access (`DB_USER`, `DB_PASSWORD`...) and a
 
 ```bash
 cd frontend
-npm install
+npm ci
 cp .env.example .env
 npm run dev
 ```
@@ -66,51 +66,51 @@ All routes start with `/api`. Except `health`, `login` and `register`, they all 
 
 **General**
 
-| Method | Route | Description |
-| --- | --- | --- |
-| GET | `/health` | Tells if the API is up and the database answers. |
+| Method | Route     | Description                                      |
+| ------ | --------- | ------------------------------------------------ |
+| GET    | `/health` | Tells if the API is up and the database answers. |
 
 **Authentication**
 
-| Method | Route | Description |
-| --- | --- | --- |
-| POST | `/auth/login` | Logs in, returns a token and the user. |
-| POST | `/auth/register` | Creates an account. |
+| Method | Route            | Description                            |
+| ------ | ---------------- | -------------------------------------- |
+| POST   | `/auth/login`    | Logs in, returns a token and the user. |
+| POST   | `/auth/register` | Creates an account.                    |
 
 **Users**
 
-| Method | Route | Description |
-| --- | --- | --- |
-| GET | `/users` | List of users with filters (admin). |
-| GET | `/users/:id` | One user and their stats (themselves or an admin). |
-| POST | `/users` | Creates a user (admin). |
-| PATCH | `/users/:id` | Updates the profile, the password or the role. |
-| DELETE | `/users/:id` | Deletes an account, confirmed with a password. |
+| Method | Route        | Description                                        |
+| ------ | ------------ | -------------------------------------------------- |
+| GET    | `/users`     | List of users with filters (admin).                |
+| GET    | `/users/:id` | One user and their stats (themselves or an admin). |
+| POST   | `/users`     | Creates a user (admin).                            |
+| PATCH  | `/users/:id` | Updates the profile, the password or the role.     |
+| DELETE | `/users/:id` | Deletes an account, confirmed with a password.     |
 
 An admin can't remove their own admin role, so there is always at least one admin left.
 
 **Countries**
 
-| Method | Route | Description |
-| --- | --- | --- |
-| GET | `/countries` | Paginated search (name, continent...). |
-| GET | `/countries/all` | Every country at once, with the ones the user has already found. |
-| GET | `/countries/geography` | The continents and how many countries each has. |
-| GET | `/countries/iso2/:code` | A country from its two-letter code (`FR`, `JP`...). |
-| GET | `/countries/:id` | All the details of a country. |
-| POST | `/countries` | Adds a country (admin). |
-| PATCH | `/countries/:id` | Updates a country (admin). |
-| DELETE | `/countries/:id` | Deletes a country (admin). |
+| Method | Route                   | Description                                                      |
+| ------ | ----------------------- | ---------------------------------------------------------------- |
+| GET    | `/countries`            | Paginated search (name, continent...).                           |
+| GET    | `/countries/all`        | Every country at once, with the ones the user has already found. |
+| GET    | `/countries/geography`  | The continents and how many countries each has.                  |
+| GET    | `/countries/iso2/:code` | A country from its two-letter code (`FR`, `JP`...).              |
+| GET    | `/countries/:id`        | All the details of a country.                                    |
+| POST   | `/countries`            | Adds a country (admin).                                          |
+| PATCH  | `/countries/:id`        | Updates a country (admin).                                       |
+| DELETE | `/countries/:id`        | Deletes a country (admin).                                       |
 
 **Quizzes**
 
-| Method | Route | Description |
-| --- | --- | --- |
-| POST | `/quizzes` | Creates a quiz (number of questions, continents, new countries first). |
-| GET | `/quizzes` | The user's quiz history. |
-| GET | `/quizzes/:id` | One quiz with its questions and the answers given so far. |
-| POST | `/quizzes/:id/answers` | Sends the answer to the current question, returns the correction. |
-| POST | `/quizzes/:id/replay` | Plays a quiz again with the same questions (the old score is kept). |
+| Method | Route                  | Description                                                            |
+| ------ | ---------------------- | ---------------------------------------------------------------------- |
+| POST   | `/quizzes`             | Creates a quiz (number of questions, continents, new countries first). |
+| GET    | `/quizzes`             | The user's quiz history.                                               |
+| GET    | `/quizzes/:id`         | One quiz with its questions and the answers given so far.              |
+| POST   | `/quizzes/:id/answers` | Sends the answer to the current question, returns the correction.      |
+| POST   | `/quizzes/:id/replay`  | Plays a quiz again with the same questions (the old score is kept).    |
 
 Questions are answered in order. You can't skip ahead or change an answer.
 
@@ -122,18 +122,18 @@ The shared styles (colors, titles, cards, buttons) are in `src/assets/styles/bas
 
 ### Pages
 
-| Page | Route | Description |
-| --- | --- | --- |
-| Login | `/login` | Log in. |
-| Register | `/register` | Create an account. |
-| Dashboard | `/dashboard` | The player's stats and latest quizzes. `/` redirects here. |
-| New quiz | `/quiz/setup` | Pick the continents, the number of questions and the mode. |
-| Question | `/quiz/:quizId/question/:questionNumber` | One question of the current quiz. |
-| Results | `/quiz/:quizId/recap` | The score and the correction of each question, with a button to replay. |
-| Countries | `/explore` | All the countries, with the ones already found. |
-| Country | `/countries/:id` | The details of a country. |
-| Settings | `/settings` | Edit your profile or delete your account. |
-| Admin users | `/admin/users` | Manage accounts (admin). |
-| Admin countries | `/admin/countries` | Manage countries (admin). |
+| Page            | Route                                    | Description                                                             |
+| --------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
+| Login           | `/login`                                 | Log in.                                                                 |
+| Register        | `/register`                              | Create an account.                                                      |
+| Dashboard       | `/dashboard`                             | The player's stats and latest quizzes. `/` redirects here.              |
+| New quiz        | `/quiz/setup`                            | Pick the continents, the number of questions and the mode.              |
+| Question        | `/quiz/:quizId/question/:questionNumber` | One question of the current quiz.                                       |
+| Results         | `/quiz/:quizId/recap`                    | The score and the correction of each question, with a button to replay. |
+| Countries       | `/explore`                               | All the countries, with the ones already found.                         |
+| Country         | `/countries/:id`                         | The details of a country.                                               |
+| Settings        | `/settings`                              | Edit your profile or delete your account.                               |
+| Admin users     | `/admin/users`                           | Manage accounts (admin).                                                |
+| Admin countries | `/admin/countries`                       | Manage countries (admin).                                               |
 
 If you are not logged in, you are sent to `/login`. Admin pages send you back to the dashboard if you are not an admin. Any other address shows a 404 page.
