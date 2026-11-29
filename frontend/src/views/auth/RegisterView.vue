@@ -11,14 +11,36 @@ const router = useRouter()
 const toast = useToast()
 const isLoading = ref(false)
 const form = reactive({ username: '', display_name: '', password: '', confirmPassword: '' })
+// Only used for the icon and the label of the button.
+// The input type itself is switched by the Bootstrap Toggler (see the template)
+const showPassword = ref(false)
+
+// Same rules as the backend (schema.password), checked while the user types
 const passwordRequirements = computed(() => [
-  {label: 'At least 8 characters', valid: form.password.length >= 8 },
-  { label: 'No more than 72 characters', valid: form.password.length <= 72 },
-  { label: 'An uppercase letter', valid: /[A-Z]/.test(form.password) },
-  { label: 'A lowercase letter', valid: /[a-z]/.test(form.password) },
-  { label: 'A number', valid: /[0-9]/.test(form.password) },
-  { label: 'A special character', valid: /[^A-Za-z0-9]/.test(form.password) },
+  { label: '8 characters or more', valid: form.password.length >= 8 },
+  { label: 'One uppercase letter', valid: /[A-Z]/.test(form.password) },
+  { label: 'One lowercase letter', valid: /[a-z]/.test(form.password) },
+  { label: 'One number', valid: /[0-9]/.test(form.password) },
+  { label: 'One special character', valid: /[^A-Za-z0-9]/.test(form.password) },
 ])
+
+// The 72 limit comes from bcrypt. It is rare, so we only talk about it when it happens
+const passwordTooLong = computed(() => form.password.length > 72)
+
+// Level shown by the Bootstrap strength meter, based on how many rules are met
+const strengthLevels = ['weak', 'fair', 'good', 'strong']
+const strength = computed(() => {
+  if (!form.password) return null
+  if (passwordTooLong.value) return 'weak'
+
+  const validCount = passwordRequirements.value.filter((rule) => rule.valid).length
+  if (validCount <= 2) return 'weak'
+  if (validCount === 3) return 'fair'
+  if (validCount === 4) return 'good'
+  return 'strong'
+})
+
+const passwordsMatch = computed(() => form.confirmPassword === form.password)
 const errorMessage = ref('')
 const errorDetails = ref([])
 
@@ -84,35 +106,103 @@ async function submit() {
         </div>
         <div>
           <label for="register-password">Password</label>
-          <input
-            id="register-password"
-            v-model="form.password"
-            type="password"
-            name="password"
-            autocomplete="new-password"
-            required
-          />
-        </div>
-                  <ul v-if="form.password" class="password-requirements">
-            <li
-              v-for="requirement in passwordRequirements"
-              :key="requirement.label"
-              :class="{ 'is-valid': requirement.valid }"
+          <div class="password-field">
+            <input
+              id="register-password"
+              v-model="form.password"
+              type="password"
+              data-bs-attribute="type"
+              data-bs-value="password"
+              name="password"
+              autocomplete="new-password"
+              aria-describedby="password-rules"
+              required
+            />
+            <!-- Bootstrap Toggler: each click removes or puts back type="password" on both fields -->
+            <button
+              type="button"
+              class="password-toggle"
+              data-bs-toggle="toggler"
+              data-bs-target="#register-password, #register-confirm-password"
+              :aria-label="showPassword ? 'Hide password' : 'Show password'"
+              :aria-pressed="showPassword"
+              @click="showPassword = !showPassword"
             >
-              <span aria-hidden="true">{{ requirement.valid ? '✓' : '○' }}</span>
-              {{ requirement.label }}
+              <!-- Eye icon, crossed out when the password is visible -->
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3" />
+                <line v-if="showPassword" x1="3" y1="3" x2="21" y2="21" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Strength meter: the classes come from Bootstrap 6 -->
+          <div class="strength" :data-bs-strength="strength">
+            <div
+              v-for="(level, index) in strengthLevels"
+              :key="level"
+              class="strength-segment"
+              :class="{ active: strength && index <= strengthLevels.indexOf(strength) }"
+            ></div>
+          </div>
+
+          <ul id="password-rules" class="password-rules">
+            <li
+              v-for="rule in passwordRequirements"
+              :key="rule.label"
+              :class="{ 'is-valid': rule.valid }"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline v-if="rule.valid" points="20 6 9 17 4 12" />
+                <circle v-else cx="12" cy="12" r="4" />
+              </svg>
+              {{ rule.label }}
             </li>
           </ul>
+          <p v-if="passwordTooLong" class="text-error field-hint">
+            The password can't be longer than 72 characters.
+          </p>
+        </div>
         <div>
           <label for="register-confirm-password">Confirm password</label>
           <input
             id="register-confirm-password"
             v-model="form.confirmPassword"
             type="password"
+            data-bs-attribute="type"
+            data-bs-value="password"
             name="confirmPassword"
             autocomplete="new-password"
             required
           />
+          <p
+            v-if="form.confirmPassword"
+            class="field-hint"
+            :class="passwordsMatch ? 'is-valid' : 'text-error'"
+          >
+            {{ passwordsMatch ? 'Passwords match' : "Passwords don't match yet" }}
+          </p>
         </div>
         <button type="submit" class="button-primary button-full" :disabled="isLoading">
           {{ isLoading ? 'Creating account...' : 'Create account' }}
@@ -251,26 +341,81 @@ a:focus-visible {
   }
 }
 
-.password-requirements {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 12px 14px;
-  list-style: none;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
+.password-field {
+  position: relative;
 }
 
-.password-requirements li {
+.password-field input {
+  padding-right: 48px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: #6b7280;
-  font-size: 0.85rem;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--color-muted);
+  background: none;
+  border: none;
+  border-radius: 8px;
+  transform: translateY(-50%);
+  cursor: pointer;
 }
 
-.password-requirements li.is-valid {
-  color: #15803d;
+.password-toggle:hover {
+  color: var(--color-ink);
+  background-color: var(--color-soft);
+}
+
+.strength {
+  margin-top: 2px;
+}
+
+.password-rules {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.password-rules li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  transition: color 0.15s ease;
+}
+
+.password-rules li.is-valid {
+  color: var(--color-success-dark);
+}
+
+.field-hint {
+  width: auto;
+  margin: 0;
+  font-size: 0.8rem;
+  text-align: left;
+}
+
+.field-hint.is-valid {
+  color: var(--color-success-dark);
+}
+
+.field-hint.text-error {
+  color: var(--color-error-dark);
+}
+
+@media (max-width: 400px) {
+  .password-rules {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
