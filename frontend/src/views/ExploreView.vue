@@ -14,7 +14,7 @@ const searchQuery = ref('')
 const continents = ref([])
 const continentOptions = computed(() => [
   { value: '', label: 'All' },
-  ...continents.value.map(continent => ({
+  ...continents.value.map((continent) => ({
     value: continent.name,
     label: continent.name,
     count: continent.country_count,
@@ -25,34 +25,30 @@ watch([selectedContinent, searchQuery], () => {
   currentPage.value = 1
 })
 
-const masteredCount = computed(() => 
-  countries.value.filter(country => country.mastered).length)
+const masteredCount = computed(() => countries.value.filter((country) => country.mastered).length)
 
 const progressPercent = computed(() =>
-  totalCountries.value
-  ? Math.round((masteredCount.value / totalCountries.value) * 100)
-  : 0,
+  totalCountries.value ? Math.round((masteredCount.value / totalCountries.value) * 100) : 0,
 )
 
 const filteredCountries = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
 
-  return countries.value.filter(country => {
-    const matchesSearch = 
+  return countries.value.filter((country) => {
+    const matchesSearch =
       !query ||
-      [country.name, country.official_name, country.iso2].some(value => value?.toLowerCase().includes(query))
-    
-    const matchesContinent = 
-      !selectedContinent.value ||
-      (country.continents ?? []).includes(selectedContinent.value)
-    
-    return matchesSearch && matchesContinent  
+      [country.name, country.official_name, country.iso2].some((value) =>
+        value?.toLowerCase().includes(query),
+      )
+
+    const matchesContinent =
+      !selectedContinent.value || (country.continents ?? []).includes(selectedContinent.value)
+
+    return matchesSearch && matchesContinent
   })
 })
 
-const totalPages = computed(() =>
-  Math.max(1, Math.ceil(filteredCountries.value.length / LIMIT)),
-)
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredCountries.value.length / LIMIT)))
 
 const paginatedCountries = computed(() => {
   const start = (currentPage.value - 1) * LIMIT
@@ -61,12 +57,12 @@ const paginatedCountries = computed(() => {
 
 async function fetchCountries() {
   loading.value = true
-  try{
+  try {
     const result = await request('/countries/all')
     countries.value = result.data
-  } catch(error){
-    console.error('Error loading countries: ',error)
-  }finally{
+  } catch (error) {
+    console.error('Error loading countries: ', error)
+  } finally {
     loading.value = false
   }
 }
@@ -99,81 +95,65 @@ onMounted(() => {
 
 <template>
   <div class="container">
-      <PageHeader
-        title="A whole world to get to know."
-        subtitle="Find a flag, meet a country, collect knowledge!"
-      >
-      </PageHeader>
-      <section class="card explore-controls">
-        <div class="discoveries-progress">
-          <div class="discovery-info">
-            <span class="discovery-label">YOUR DISCOVERIES</span>
-            <span class="discovery-score">
-              {{ masteredCount }} / {{ totalCountries }}
-            </span>
-          </div>
-          <div
-            class="progress-track"
-            role="progressbar"
-            :aria-valuenow="masteredCount"
-            aria-valuemin="0"
-            :aria-valuemax="totalCountries"
-            :aria-label="`${masteredCount} countries discovered out of ${totalCountries}`"
-          >
-            <div
-              class="progress-fill"
-              :style="{ width: `${progressPercent}%` }"
-            ></div>
-          </div>
+    <PageHeader
+      title="A whole world to get to know."
+      subtitle="Find a flag, meet a country, collect knowledge!"
+    >
+    </PageHeader>
+    <section class="card explore-controls">
+      <div class="discoveries-progress">
+        <div class="discovery-info">
+          <span class="discovery-label">Contries discovered</span>
+          <span class="discovery-score"> {{ masteredCount }} / {{ totalCountries }} </span>
         </div>
-        <input
-          v-model="searchQuery"
-          type="search"
-          class="explore-search-input"
-          placeholder="Search by country name, official name or ISO2 code..."
-        />
-        <OptionGroup
-          v-model="selectedContinent"
-          :options="continentOptions"
-        />
-      </section>
-      <div v-if="loading" class="loading">
-          Loading countries list...
+        <div
+          class="progress-track"
+          role="progressbar"
+          :aria-valuenow="masteredCount"
+          aria-valuemin="0"
+          :aria-valuemax="totalCountries"
+          :aria-label="`${masteredCount} countries discovered out of ${totalCountries}`"
+        >
+          <div class="progress-fill" :style="{ width: `${progressPercent}%` }"></div>
+        </div>
       </div>
+      <input
+        v-model="searchQuery"
+        type="search"
+        class="explore-search-input"
+        placeholder="Search by country name, official name or ISO2 code..."
+      />
+      <OptionGroup v-model="selectedContinent" :options="continentOptions" />
+    </section>
+    <div v-if="loading" class="loading">Loading countries list...</div>
 
-      <div v-else>
-        <div v-if="paginatedCountries.length > 0" class="countries-grid">
-          <CountryCard 
-            v-for="country in paginatedCountries"
-            :key="country.id"
-            :country="country"/>
-        </div>
-        <div v-else class="empty-state">
-            <p>No countries available.</p>
-        </div>
+    <div v-else>
+      <div v-if="paginatedCountries.length > 0" class="countries-grid">
+        <CountryCard v-for="country in paginatedCountries" :key="country.id" :country="country" />
       </div>
+      <div v-else class="empty-state">
+        <p>No countries available.</p>
+      </div>
+    </div>
   </div>
   <div class="pagination-controls" v-if="totalPages > 1">
-    <button 
-        @click="prevPage" 
-        :disabled="currentPage <= 1"
-        class="button-secondary button-small">
-        ← Previous
+    <button @click="prevPage" :disabled="currentPage <= 1" class="button-secondary button-small">
+      ← Previous
     </button>
 
     <span class="page-info">Page {{ currentPage }} / {{ totalPages }}</span>
 
-    <button 
-        @click="nextPage" 
-        :disabled="currentPage >= totalPages"
-        class="button-secondary button-small">
-        Next →
+    <button
+      @click="nextPage"
+      :disabled="currentPage >= totalPages"
+      class="button-secondary button-small"
+    >
+      Next →
     </button>
   </div>
 </template>
 
 <style scoped>
-
 .explore-controls {
   display: flex;
   flex-direction: column;
@@ -254,5 +234,4 @@ onMounted(() => {
   outline: 3px solid #c4b5fd;
   outline-offset: 2px;
 }
-
 </style>
