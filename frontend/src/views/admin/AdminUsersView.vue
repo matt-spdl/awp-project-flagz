@@ -6,13 +6,12 @@ import PageHeader from '../../components/PageHeader.vue'
 import FormError from '../../components/FormError.vue'
 
 const toast = useToast()
+const LIMIT = 15
 
 const users = ref([])
-const meta = ref({ page: 1, limit: 15, total: 0, totalPages: 1 })
+const meta = ref({ page: 1, limit: LIMIT, total: 0, totalPages: 1 })
 const currentPage = ref(1)
-const LIMIT = 15
 const loading = ref(true)
-
 const totalUsersCreated = ref(0)
 
 const searchQuery = ref('')
@@ -21,71 +20,47 @@ const selectedLastLogin = ref('')
 
 const errorMessage = ref('')
 const errorDetails = ref([])
-
 const selectedUser = ref(null)
 const userToDelete = ref(null)
 const adminPassword = ref('')
+const editForm = reactive({ username: '', display_name: '', role: 'user' })
 
-const editForm = reactive({
-  username: '',
-  display_name: '',
-  role: 'user',
-})
-
-async function loadTotalUsers() {
-  try {
-    const result = await request('/users?page=1&limit=1')
-    totalUsersCreated.value = result.meta?.total ?? 0
-  } catch (error) {
-    console.error('Error loading total users:', error)
-  }
+function clearErrors() {
+  errorMessage.value = ''
+  errorDetails.value = []
 }
 
 async function fetchUsers(page = 1) {
   loading.value = true
   try {
-    const query = searchQuery.value.trim()
+    const query = searchQuery.value.trim().toLowerCase()
+    const params = new URLSearchParams({
+      page: query ? 1 : page,
+      limit: query ? 100 : LIMIT,
+    })
+    if (selectedRole.value) params.set('role', selectedRole.value)
+    if (selectedLastLogin.value) params.set('last_login', selectedLastLogin.value)
+
+    const result = await request(`/users?${params}`)
+
+    if (!query && !selectedRole.value && !selectedLastLogin.value) {
+      totalUsersCreated.value = result.meta?.total ?? 0
+    }
 
     if (!query) {
-      const params = new URLSearchParams({ page, limit: LIMIT })
-      if (selectedRole.value) params.set('role', selectedRole.value)
-      if (selectedLastLogin.value) params.set('last_login', selectedLastLogin.value)
-
-      const result = await request(`/users?${params}`)
       users.value = result.data || []
       meta.value = result.meta || { page: 1, limit: LIMIT, total: 0, totalPages: 1 }
       currentPage.value = meta.value.page || page
       return
     }
 
-    const params = new URLSearchParams({ page: 1, limit: 100 })
-    if (selectedRole.value) params.set('role', selectedRole.value)
-    if (selectedLastLogin.value) params.set('last_login', selectedLastLogin.value)
-
-    let matchedUsers = []
-
-    if (query.length >= 3) {
-      const exactParams = new URLSearchParams(params)
-      exactParams.set('username', query)
-      const exactResult = await request(`/users?${exactParams}`)
-      matchedUsers = exactResult.data || []
-    }
-
-    if (matchedUsers.length === 0) {
-      const allResult = await request(`/users?${params}`)
-      const lowerQuery = query.toLowerCase()
-      matchedUsers = (allResult.data || []).filter(
-        (user) =>
-          user.username.toLowerCase().includes(lowerQuery) ||
-          user.display_name.toLowerCase().includes(lowerQuery),
-      )
-    }
-
-    const total = matchedUsers.length
+    const matched = (result.data || []).filter(
+      (u) =>
+        u.username.toLowerCase().includes(query) || u.display_name.toLowerCase().includes(query),
+    )
+    const total = matched.length
     const totalPages = Math.max(1, Math.ceil(total / LIMIT))
-    const start = (page - 1) * LIMIT
-
-    users.value = matchedUsers.slice(start, start + LIMIT)
+    users.value = matched.slice((page - 1) * LIMIT, page * LIMIT)
     meta.value = { page, limit: LIMIT, total, totalPages }
     currentPage.value = page
   } catch (error) {
@@ -95,47 +70,38 @@ async function fetchUsers(page = 1) {
   }
 }
 
-function searchUsers() {
-  currentPage.value = 1
-  fetchUsers(1)
-}
-
 function resetFilters() {
   searchQuery.value = ''
   selectedRole.value = ''
   selectedLastLogin.value = ''
-  currentPage.value = 1
   fetchUsers(1)
 }
 
-async function selectUserToEdit(user) {
-  errorMessage.value = ''
-  errorDetails.value = []
+function openEdit(user) {
+  clearErrors()
   userToDelete.value = null
   selectedUser.value = user
-  editForm.username = user.username
-  editForm.display_name = user.display_name
-  editForm.role = user.role
+  Object.assign(editForm, {
+    username: user.username,
+    display_name: user.display_name,
+    role: user.role,
+  })
+}
 
-  try {
-    const { data } = await request(`/users/${user.id}`)
-    if (data) selectedUser.value = data
-  } catch {}
+function openDelete(user) {
+  clearErrors()
+  selectedUser.value = null
+  userToDelete.value = user
+  adminPassword.value = ''
 }
 
 async function updateUser() {
-  if (!selectedUser.value) return
-
-  errorMessage.value = ''
-  errorDetails.value = []
-
+  clearErrors()
   const body = {}
-  if (editForm.username !== selectedUser.value.username) body.username = editForm.username
-  if (editForm.display_name !== selectedUser.value.display_name)
-    body.display_name = editForm.display_name
-  if (editForm.role !== selectedUser.value.role) body.role = editForm.role
-
-  if (Object.keys(body).length === 0) {
+  for (const key of ['username', 'display_name', 'role']) {
+    if (editForm[key] !== selectedUser.value[key]) body[key] = editForm[key]
+  }
+  if (!Object.keys(body).length) {
     selectedUser.value = null
     return
   }
@@ -151,20 +117,8 @@ async function updateUser() {
   }
 }
 
-function selectUserToDelete(user) {
-  errorMessage.value = ''
-  errorDetails.value = []
-  selectedUser.value = null
-  userToDelete.value = user
-  adminPassword.value = ''
-}
-
 async function deleteUser() {
-  if (!userToDelete.value) return
-
-  errorMessage.value = ''
-  errorDetails.value = []
-
+  clearErrors()
   try {
     await request(`/users/${userToDelete.value.id}`, {
       method: 'DELETE',
@@ -172,8 +126,7 @@ async function deleteUser() {
     })
     toast.success('User deleted successfully.')
     userToDelete.value = null
-    adminPassword.value = ''
-    loadTotalUsers()
+    totalUsersCreated.value = Math.max(0, totalUsersCreated.value - 1)
     fetchUsers(currentPage.value)
   } catch (error) {
     errorMessage.value = error.message
@@ -181,35 +134,13 @@ async function deleteUser() {
   }
 }
 
-function nextPage() {
-  if (currentPage.value < meta.value.totalPages) {
-    currentPage.value++
-    fetchUsers(currentPage.value)
-  }
+function formatDate(d) {
+  return d
+    ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+    : 'Never'
 }
 
-function prevPage() {
-  if (currentPage.value > 1) {
-    currentPage.value--
-    fetchUsers(currentPage.value)
-  }
-}
-
-function formatDate(dateValue) {
-  if (!dateValue) return 'Never'
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(dateValue))
-}
-
-onMounted(() => {
-  loadTotalUsers()
-  fetchUsers(currentPage.value)
-})
+onMounted(() => fetchUsers(1))
 </script>
 
 <template>
@@ -223,7 +154,7 @@ onMounted(() => {
 
     <div class="d-flex flex-column gap-4">
       <section class="card">
-        <form class="d-flex flex-wrap gap-2" @submit.prevent="searchUsers">
+        <form class="d-flex flex-wrap gap-2" @submit.prevent="fetchUsers(1)">
           <input
             v-model="searchQuery"
             type="search"
@@ -231,13 +162,13 @@ onMounted(() => {
             placeholder="Search by username or display name..."
           />
 
-          <select v-model="selectedRole" @change="searchUsers">
+          <select v-model="selectedRole" @change="fetchUsers(1)">
             <option value="">All roles</option>
             <option value="user">user</option>
             <option value="admin">admin</option>
           </select>
 
-          <select v-model="selectedLastLogin" @change="searchUsers">
+          <select v-model="selectedLastLogin" @change="fetchUsers(1)">
             <option value="">All connections</option>
             <option value="logged_in">Already logged in</option>
             <option value="never">Never logged in</option>
@@ -281,18 +212,10 @@ onMounted(() => {
               </td>
               <td>
                 <div class="d-flex gap-2">
-                  <button
-                    type="button"
-                    class="btn-soft clickable"
-                    @click="selectUserToEdit(user)"
-                  >
+                  <button type="button" class="btn-soft clickable" @click="openEdit(user)">
                     Edit
                   </button>
-                  <button
-                    type="button"
-                    class="btn-danger clickable"
-                    @click="selectUserToDelete(user)"
-                  >
+                  <button type="button" class="btn-danger clickable" @click="openDelete(user)">
                     Delete
                   </button>
                 </div>
@@ -309,7 +232,7 @@ onMounted(() => {
             type="button"
             class="btn-soft clickable"
             :disabled="currentPage <= 1"
-            @click="prevPage"
+            @click="fetchUsers(currentPage - 1)"
           >
             ← Previous
           </button>
@@ -318,7 +241,7 @@ onMounted(() => {
             type="button"
             class="btn-soft clickable"
             :disabled="currentPage >= meta.totalPages"
-            @click="nextPage"
+            @click="fetchUsers(currentPage + 1)"
           >
             Next →
           </button>

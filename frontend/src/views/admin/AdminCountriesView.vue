@@ -6,11 +6,11 @@ import PageHeader from '../../components/PageHeader.vue'
 import FormError from '../../components/FormError.vue'
 
 const toast = useToast()
+const LIMIT = 15
 
 const countries = ref([])
-const meta = ref({ page: 1, limit: 15, total: 0, totalPages: 1 })
+const meta = ref({ page: 1, limit: LIMIT, total: 0, totalPages: 1 })
 const currentPage = ref(1)
-const LIMIT = 15
 const loading = ref(true)
 
 const regions = ref([])
@@ -19,12 +19,11 @@ const selectedRegion = ref('')
 
 const errorMessage = ref('')
 const errorDetails = ref([])
-
 const isAddModalOpen = ref(false)
 const selectedCountry = ref(null)
 const countryToDelete = ref(null)
 
-const countryForm = reactive({
+const emptyForm = () => ({
   name: '',
   official_name: '',
   iso2: '',
@@ -36,44 +35,22 @@ const countryForm = reactive({
   description_short: '',
 })
 
-const availableSubregions = computed(() => {
-  const found = regions.value.find((item) => item.name === countryForm.region)
-  return found ? found.subregions : []
-})
+const countryForm = reactive(emptyForm())
 
-function onRegionChange() {
-  if (!availableSubregions.value.includes(countryForm.subregion)) {
-    countryForm.subregion = ''
-  }
-}
+const availableSubregions = computed(
+  () => regions.value.find((r) => r.name === countryForm.region)?.subregions || [],
+)
 
-function resetCountryForm() {
-  countryForm.name = ''
-  countryForm.official_name = ''
-  countryForm.iso2 = ''
-  countryForm.region = ''
-  countryForm.subregion = ''
-  countryForm.population = ''
-  countryForm.area_km2 = ''
-  countryForm.flag_url_svg = ''
-  countryForm.description_short = ''
-}
-
-async function loadGeography() {
-  try {
-    const { data } = await request('/countries/geography')
-    regions.value = data.regions || []
-  } catch (error) {
-    console.error('Error loading geography:', error)
-  }
+function clearErrors() {
+  errorMessage.value = ''
+  errorDetails.value = []
 }
 
 async function fetchCountries(page = 1) {
   loading.value = true
   try {
     const params = new URLSearchParams({ page, limit: LIMIT })
-    const query = searchQuery.value.trim()
-    if (query) params.set('q', query)
+    if (searchQuery.value.trim()) params.set('q', searchQuery.value.trim())
     if (selectedRegion.value) params.set('region', selectedRegion.value)
 
     const result = await request(`/countries?${params}`)
@@ -87,109 +64,67 @@ async function fetchCountries(page = 1) {
   }
 }
 
-function searchCountries() {
-  currentPage.value = 1
-  fetchCountries(1)
-}
-
 function resetFilters() {
   searchQuery.value = ''
   selectedRegion.value = ''
-  currentPage.value = 1
   fetchCountries(1)
 }
 
 function openAddModal() {
-  errorMessage.value = ''
-  errorDetails.value = []
+  clearErrors()
   selectedCountry.value = null
   countryToDelete.value = null
-  resetCountryForm()
+  Object.assign(countryForm, emptyForm())
   isAddModalOpen.value = true
 }
 
-function selectCountryToEdit(country) {
-  errorMessage.value = ''
-  errorDetails.value = []
+function openEditModal(country) {
+  clearErrors()
   isAddModalOpen.value = false
   countryToDelete.value = null
   selectedCountry.value = country
-
-  countryForm.name = country.name || ''
-  countryForm.official_name = country.official_name || ''
-  countryForm.iso2 = country.iso2 || ''
-  countryForm.region = country.region || ''
-  countryForm.subregion = country.subregion || ''
-  countryForm.population = country.population ?? ''
-  countryForm.area_km2 = country.area_km2 ?? ''
-  countryForm.flag_url_svg = country.flag_url_svg || ''
-  countryForm.description_short = country.description_short || ''
+  Object.assign(countryForm, {
+    name: country.name || '',
+    official_name: country.official_name || '',
+    iso2: country.iso2 || '',
+    region: country.region || '',
+    subregion: country.subregion || '',
+    population: country.population ?? '',
+    area_km2: country.area_km2 ?? '',
+    flag_url_svg: country.flag_url_svg || '',
+    description_short: country.description_short || '',
+  })
 }
 
-function selectCountryToDelete(country) {
-  errorMessage.value = ''
-  errorDetails.value = []
+function openDeleteModal(country) {
+  clearErrors()
   isAddModalOpen.value = false
   selectedCountry.value = null
   countryToDelete.value = country
 }
 
-function buildCountryBody() {
-  const toNullableText = (val) => {
-    const trimmed = String(val ?? '').trim()
-    return trimmed === '' ? null : trimmed
-  }
-
-  const toNullableNumber = (val, isInt = false) => {
-    const trimmed = String(val ?? '').trim()
-    if (trimmed === '') return null
-    const num = Number(trimmed)
-    return isInt ? Math.trunc(num) : num
-  }
-
-  return {
+async function saveCountry() {
+  clearErrors()
+  const body = {
     name: countryForm.name.trim(),
     iso2: countryForm.iso2.trim().toUpperCase(),
-    official_name: toNullableText(countryForm.official_name),
-    region: toNullableText(countryForm.region),
-    subregion: toNullableText(countryForm.subregion),
-    population: toNullableNumber(countryForm.population, true),
-    area_km2: toNullableNumber(countryForm.area_km2, false),
-    flag_url_svg: toNullableText(countryForm.flag_url_svg),
-    description_short: toNullableText(countryForm.description_short),
+    official_name: countryForm.official_name.trim() || null,
+    region: countryForm.region || null,
+    subregion: countryForm.subregion || null,
+    population: countryForm.population === '' ? null : Math.trunc(Number(countryForm.population)),
+    area_km2: countryForm.area_km2 === '' ? null : Number(countryForm.area_km2),
+    flag_url_svg: countryForm.flag_url_svg.trim() || null,
+    description_short: countryForm.description_short.trim() || null,
   }
-}
-
-async function createCountry() {
-  errorMessage.value = ''
-  errorDetails.value = []
 
   try {
-    await request('/countries', {
-      method: 'POST',
-      body: buildCountryBody(),
+    const isEdit = Boolean(selectedCountry.value)
+    await request(isEdit ? `/countries/${selectedCountry.value.id}` : '/countries', {
+      method: isEdit ? 'PATCH' : 'POST',
+      body,
     })
-    toast.success('Country created successfully.')
+    toast.success(isEdit ? 'Country updated successfully.' : 'Country created successfully.')
     isAddModalOpen.value = false
-    fetchCountries(currentPage.value)
-  } catch (error) {
-    errorMessage.value = error.message
-    errorDetails.value = error.details || []
-  }
-}
-
-async function updateCountry() {
-  if (!selectedCountry.value) return
-
-  errorMessage.value = ''
-  errorDetails.value = []
-
-  try {
-    await request(`/countries/${selectedCountry.value.id}`, {
-      method: 'PATCH',
-      body: buildCountryBody(),
-    })
-    toast.success('Country updated successfully.')
     selectedCountry.value = null
     fetchCountries(currentPage.value)
   } catch (error) {
@@ -199,15 +134,9 @@ async function updateCountry() {
 }
 
 async function deleteCountry() {
-  if (!countryToDelete.value) return
-
-  errorMessage.value = ''
-  errorDetails.value = []
-
+  clearErrors()
   try {
-    await request(`/countries/${countryToDelete.value.id}`, {
-      method: 'DELETE',
-    })
+    await request(`/countries/${countryToDelete.value.id}`, { method: 'DELETE' })
     toast.success('Country deleted successfully.')
     countryToDelete.value = null
     fetchCountries(currentPage.value)
@@ -217,23 +146,12 @@ async function deleteCountry() {
   }
 }
 
-function nextPage() {
-  if (currentPage.value < meta.value.totalPages) {
-    currentPage.value++
-    fetchCountries(currentPage.value)
-  }
-}
-
-function prevPage() {
-  if (currentPage.value > 1) {
-    currentPage.value--
-    fetchCountries(currentPage.value)
-  }
-}
-
-onMounted(() => {
-  loadGeography()
-  fetchCountries(currentPage.value)
+onMounted(async () => {
+  fetchCountries(1)
+  try {
+    const { data } = await request('/countries/geography')
+    regions.value = data.regions || []
+  } catch {}
 })
 </script>
 
@@ -247,7 +165,7 @@ onMounted(() => {
 
     <div class="d-flex flex-column gap-4">
       <section class="card">
-        <form class="d-flex flex-wrap gap-2" @submit.prevent="searchCountries">
+        <form class="d-flex flex-wrap gap-2" @submit.prevent="fetchCountries(1)">
           <input
             v-model="searchQuery"
             type="search"
@@ -255,7 +173,7 @@ onMounted(() => {
             placeholder="Search by country name, official name or ISO2 code..."
           />
 
-          <select v-model="selectedRegion" @change="searchCountries">
+          <select v-model="selectedRegion" @change="fetchCountries(1)">
             <option value="">All regions</option>
             <option v-for="region in regions" :key="region.name" :value="region.name">
               {{ region.name }}
@@ -304,14 +222,14 @@ onMounted(() => {
                   <button
                     type="button"
                     class="btn-soft clickable"
-                    @click="selectCountryToEdit(country)"
+                    @click="openEditModal(country)"
                   >
                     Edit
                   </button>
                   <button
                     type="button"
                     class="btn-danger clickable"
-                    @click="selectCountryToDelete(country)"
+                    @click="openDeleteModal(country)"
                   >
                     Delete
                   </button>
@@ -329,7 +247,7 @@ onMounted(() => {
             type="button"
             class="btn-soft clickable"
             :disabled="currentPage <= 1"
-            @click="prevPage"
+            @click="fetchCountries(currentPage - 1)"
           >
             ← Previous
           </button>
@@ -338,7 +256,7 @@ onMounted(() => {
             type="button"
             class="btn-soft clickable"
             :disabled="currentPage >= meta.totalPages"
-            @click="nextPage"
+            @click="fetchCountries(currentPage + 1)"
           >
             Next →
           </button>
@@ -357,10 +275,7 @@ onMounted(() => {
         </h2>
         <FormError :message="errorMessage" :details="errorDetails" />
 
-        <form
-          class="d-flex flex-column gap-3"
-          @submit.prevent="isAddModalOpen ? createCountry() : updateCountry()"
-        >
+        <form class="d-flex flex-column gap-3" @submit.prevent="saveCountry">
           <div class="form-grid">
             <div class="d-flex flex-column gap-1">
               <label for="c_name" class="fw-bold">Name</label>
@@ -384,7 +299,11 @@ onMounted(() => {
 
             <div class="d-flex flex-column gap-1">
               <label for="c_region" class="fw-bold">Region</label>
-              <select id="c_region" v-model="countryForm.region" @change="onRegionChange">
+              <select
+                id="c_region"
+                v-model="countryForm.region"
+                @change="countryForm.subregion = ''"
+              >
                 <option value="">Select region</option>
                 <option v-for="region in regions" :key="region.name" :value="region.name">
                   {{ region.name }}
