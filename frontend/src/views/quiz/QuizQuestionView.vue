@@ -1,15 +1,17 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import { useToast } from 'vue-toastification'
+import confetti from 'canvas-confetti'
 import { request } from '../../utils/request.js'
 
 const router = useRouter()
 const route = useRoute()
+const toast = useToast()
 
 const quiz = ref(null)
 const selectedChoice = ref('')
 const isLoading = ref(true)
-const errorMessage = ref('')
 const isSubmitting = ref(false)
 const answerResult = ref(null)
 
@@ -17,12 +19,33 @@ const currentIndex = computed(() => Number(route.params.questionNumber) - 1)
 
 const question = computed(() => quiz.value?.questions?.[currentIndex.value] ?? null)
 
-const choices = computed(() => 
+const choices = computed(() =>
   Object.entries(question.value?.choices ?? {}).map(([key, choice]) => ({
     key,
     ...choice,
   })),
 )
+
+const continentsText = computed(() => {
+  const continents = quiz.value?.continents
+  if (!continents || continents.length === 0) return 'Whole world'
+  return continents.join(', ')
+})
+
+function choiceClasses(key) {
+  const result = answerResult.value
+
+  if (!result) {
+    return { active: selectedChoice.value === key }
+  }
+
+  // Pressed when selected, green / red once the answer is checked
+  return {
+    active: result.selected_choice_id === key,
+    'is-correct': result.correct_choice_id === key,
+    'is-wrong': result.selected_choice_id === key && !result.is_correct,
+  }
+}
 
 const progressSegments = computed(() =>
   (quiz.value?.questions ?? []).map((item, index) => {
@@ -35,7 +58,6 @@ const progressSegments = computed(() =>
 
 async function loadQuiz() {
   isLoading.value = true
-  errorMessage.value = ''
 
   try {
     const { data } = await request(`/quizzes/${route.params.quizId}`)
@@ -43,12 +65,32 @@ async function loadQuiz() {
 
     if (data.status === 'completed') {
       router.replace(`/quiz/${data.id}/recap`)
+      return
+    }
+
+    // The page must always show the question waiting for an answer.
+    const questionToAnswer = data.current_question_index + 1
+    if (Number(route.params.questionNumber) !== questionToAnswer) {
+      router.replace(`/quiz/${data.id}/question/${questionToAnswer}`)
     }
   } catch (error) {
-    errorMessage.value = error.message
+    toast.error(`Could not load the quiz: ${error.message}`)
   } finally {
     isLoading.value = false
   }
+}
+
+// A small, short burst of confetti for a right answer
+function celebrate() {
+  confetti({
+    particleCount: 60,
+    spread: 70,
+    startVelocity: 35,
+    scalar: 0.8,
+    ticks: 150,
+    origin: { y: 0.6 },
+    disableForReducedMotion: true,
+  })
 }
 
 function selectAnswer(key) {
@@ -56,11 +98,10 @@ function selectAnswer(key) {
 }
 
 async function checkAnswer() {
-  if (!selectedChoice.value || !quiz.value || isSubmitting.value || answerResult.value) return 
-  isSubmitting.value = true 
-  errorMessage.value = ''
-  
-    try {
+  if (!selectedChoice.value || !quiz.value || isSubmitting.value || answerResult.value) return
+  isSubmitting.value = true
+
+  try {
     const { data } = await request(`/quizzes/${quiz.value.id}/answers`, {
       method: 'POST',
       body: {
@@ -70,6 +111,7 @@ async function checkAnswer() {
     })
 
     answerResult.value = data
+    if (data.is_correct) celebrate()
     const updatedQuestions = [...quiz.value.questions]
     updatedQuestions[currentIndex.value] = {
       ...updatedQuestions[currentIndex.value],
@@ -84,8 +126,8 @@ async function checkAnswer() {
       ...data.quiz,
       questions: updatedQuestions,
     }
-  } catch (error){
-    errorMessage.value = error.message
+  } catch (error) {
+    toast.error(error.message)
   } finally {
     isSubmitting.value = false
   }
@@ -93,7 +135,7 @@ async function checkAnswer() {
 
 function continueQuiz() {
   const result = answerResult.value
-  if(!result) return
+  if (!result) return
 
   if (result.quiz.status === 'completed') {
     router.push(`/quiz/${quiz.value.id}/recap`)
@@ -131,217 +173,162 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
 })
-
 </script>
 
 <template>
-  <div id="quiz-question-page">
-    <div id="quiz-question-content">
-      <!-- BARRE DU HAUT : Exit & Badges -->
-      <div id="top-bar">
-        <button type="button" class="button-secondary" @click="router.push('/quiz/setup')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-          Exit quiz
-        </button>
+  <div class="container">
+    <div id="top-bar">
+      <button
+        type="button"
+        class="button-secondary button-small"
+        @click="router.push('/quiz/setup')"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+        Exit quiz
+      </button>
 
-        <div class="quiz-meta-pills">
-          <span class="meta-pill">
-            {{ quiz?.quiz_type === 'flag_choice' ? 'Flag quiz' : (quiz?.quiz_type ?? 'Quiz') }}
-          </span>
-          <span class="meta-pill">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="2" y1="12" x2="22" y2="12" />
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-            </svg>
-            {{ quiz?.regions?.length ? quiz.regions.join(', ') : 'All regions' }}
-          </span>
+      <div class="quiz-pills">
+        <span class="quiz-pill">{{ continentsText }}</span>
+        <span v-if="quiz?.focus_undiscovered" class="quiz-pill">New countries first</span>
+      </div>
+    </div>
+
+    <div id="quiz-content">
+      <p v-if="isLoading" class="text-small">Loading question...</p>
+
+      <template v-else-if="question">
+        <div id="progress">
+          <div class="progress-labels">
+            <span>Question {{ currentIndex + 1 }} of {{ quiz?.total_questions }}</span>
+            <span>
+              {{ quiz?.answered_questions ?? 0 }} answered, {{ quiz?.correct_answers ?? 0 }} correct
+            </span>
+          </div>
+          <div class="progress-segments">
+            <div
+              v-for="(status, index) in progressSegments"
+              :key="index"
+              class="segment"
+              :class="status"
+            ></div>
+          </div>
         </div>
-      </div>
 
-      <!-- ZONE CENTRALE DU QUIZ -->
-      <div id="quiz-container">
-        <p v-if="isLoading">Loading question…</p>
-        <p v-else-if="errorMessage" role="alert">{{ errorMessage }}</p>
-        <template v-else-if="question">
-          <!-- Progression -->
-          <div id="progress-section">
-            <div class="progress-labels">
-              <span class="question-counter">QUESTION {{ currentIndex + 1 }} OF {{ quiz?.total_questions }} </span>
-              <span class="score-counter">
-                {{ quiz?.answered_questions ?? 0 }} answered ·
-                {{ quiz?.correct_answers ?? 0 }} correct
-              </span>
-            </div>
-            <div class="progress-bar-segments">
-              <div
-                v-for="(status, index) in progressSegments"
-                :key="index"
-                class="segment"
-                :class="status"
-              ></div>
-            </div>
-          </div>
+        <h1 id="question-title">Which country flies this flag?</h1>
 
-          <!-- Titre de la question -->
-          <h1 id="question-title">Which country flies this flag?</h1>
+        <div id="flag-card" class="card">
+          <img :src="question.prompt.flag_url" alt="Flag to identify" class="flag-image" />
+        </div>
 
-          <!-- Carte du drapeau -->
-          <div id="flag-stage">
-            <span class="flag-number">
-              FLAG / {{ String(currentIndex + 1).padStart(3, '0') }}
-            </span>
-
-            <div class="flag-frame">
-              <img :src="question.prompt.flag_url" alt="Flag to identify" class="flag-svg"/>
-            </div>
-
-            <span class="explorer-hint">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M3 7V5a2 2 0 0 1 2-2h2" />
-                <path d="M17 3h2a2 2 0 0 1 2 2v2" />
-                <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
-                <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-              </svg>
-              TRUST YOUR INNER EXPLORER
-            </span>
-          </div>
-
-          <!-- Grille des 4 choix -->
-          <div id="choices-grid">
-            <button
-              v-for="item in choices"
-              :key="item.key"
-              type="button"
-              class="choice-card"
-              :class="{ selected: selectedChoice === item.key }"
-              @click="selectAnswer(item.key)"
-              :disabled="Boolean(answerResult) || isSubmitting"
-            >
-              <div class="choice-left">
-                <span class="choice-letter">{{ item.key }}</span>
-                <span class="choice-name">{{ item.country_name }}</span>
-              </div>
-              <span v-if="selectedChoice === item.key" class="selected-badge">SELECTED</span>
-            </button>
-          </div>
-          <div
-            v-if="answerResult"
-            class="answer-feedback"
-            :class="answerResult.is_correct ? 'is-correct' : 'is-wrong'"
-            role="status"
+        <div id="choices">
+          <button
+            v-for="item in choices"
+            :key="item.key"
+            type="button"
+            class="choice clickable"
+            :class="choiceClasses(item.key)"
+            :disabled="Boolean(answerResult) || isSubmitting"
+            @click="selectAnswer(item.key)"
           >
-            <span class="answer-feedback-icon">
-              {{ answerResult.is_correct ? '✓' : '×' }}
-            </span>
+            <span class="choice-letter">{{ item.key }}</span>
+            <span class="choice-name">{{ item.country_name }}</span>
+            <!-- Once answered, each choice shows its flag: it helps to learn them -->
+            <img
+              v-if="answerResult"
+              :src="answerResult.choices[item.key].flag_url"
+              :alt="`Flag of ${item.country_name}`"
+              class="choice-flag"
+            />
+          </button>
+        </div>
 
-            <div>
-              <p class="answer-feedback-title">
-                {{ answerResult.is_correct ? 'Correct!' : 'Wrong!' }}
-              </p>
+        <div id="action-bar">
+          <span class="text-small">
+            {{ answerResult ? 'Enter to continue' : 'Keys "Enter" to check, "A" to "D" to choose' }}
+          </span>
 
-              <p v-if="answerResult.is_correct" class="answer-feedback-detail">
-                The flag belongs to {{ answerResult.country?.name }}.
-              </p>
-              <p v-else class="answer-feedback-detail">
-                The correct answer is {{ answerResult.country?.name }}.
-              </p>
-            </div>
-          </div>
+          <button
+            v-if="!answerResult"
+            type="button"
+            class="button-primary"
+            :disabled="!selectedChoice || isSubmitting"
+            @click="checkAnswer"
+          >
+            {{ isSubmitting ? 'Checking...' : 'Check answer' }}
+          </button>
 
-          <!-- Barre d'action inférieure -->
-          <div id="action-bar">
-            <div class="keyboard-hint">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="4" width="20" height="16" rx="2" ry="2" />
-                <path d="M6 8h.001" />
-                <path d="M10 8h.001" />
-                <path d="M14 8h.001" />
-                <path d="M18 8h.001" />
-                <path d="M8 12h.001" />
-                <path d="M12 12h.001" />
-                <path d="M16 12h.001" />
-                <path d="M7 16h10" />
-              </svg>
-              <span>{{ answerResult ? 'Enter to continue' : 'A–D to choose · Enter to check' }}</span>
-            </div>
+          <button v-else type="button" class="button-primary" @click="continueQuiz">
+            {{ answerResult.quiz.status === 'completed' ? 'See results' : 'Next question' }}
+          </button>
+        </div>
 
-            <button
-              v-if="!answerResult"
-              type="button"
-              class="button-primary"
-              :disabled="!selectedChoice || isSubmitting"
-              @click="checkAnswer"
-            >
-              {{ isSubmitting ? 'Checking…' : 'Check answer →' }}
-            </button>
-
-            <button
-              v-else
-              type="button"
-              class="button-primary"
-              @click="continueQuiz"
-            >
-              {{ answerResult.quiz.status === 'completed' ? 'See results →' : 'Next question →' }}
-            </button>
-          </div>
-
-          <p id="calm-note">No ticking clock. Just you and a world of possibilities.</p>
-        </template>
-      </div>
+        <div
+          v-if="answerResult"
+          id="feedback"
+          class="card"
+          :class="answerResult.is_correct ? 'is-correct' : 'is-wrong'"
+          role="status"
+        >
+          <p class="feedback-title">{{ answerResult.is_correct ? 'Correct!' : 'Wrong!' }}</p>
+          <p class="feedback-detail">The answer is {{ answerResult.country?.name }}.</p>
+          <p v-if="answerResult.country?.description" class="feedback-detail">
+            {{ answerResult.country.description }}
+          </p>
+        </div>
+      </template>
     </div>
   </div>
 </template>
 
 <style scoped>
-#quiz-question-page {
-  min-height: calc(100vh - 65px);
-  background-color: #f7f7f5;
-}
-
-#quiz-question-content {
-  width: 100%;
-  max-width: 1200px;
-  box-sizing: border-box;
-  margin: 0 auto;
-  padding: 32px 24px 40px;
-}
-
 #top-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
   margin-bottom: 24px;
+  flex-direction: row;
 }
 
-.quiz-meta-pills {
+.quiz-pills {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
-.meta-pill {
-  background-color: #ffffff;
-  padding: 8px 16px;
-  border-radius: 20px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #111827;
-  display: inline-flex;
+.quiz-pill {
+  display: flex;
   align-items: center;
-  gap: 6px;
+  flex-direction: row;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 100px;
+  font-size: var(--font-size-h6);
+  color: var(--color-ink);
+  background-color: var(--color-surface);
 }
 
-#quiz-container {
+#quiz-content {
   max-width: 820px;
   margin: 0 auto;
 }
 
-#progress-section {
-  margin-bottom: 28px;
+/* Progress */
+#progress {
+  margin-bottom: 24px;
 }
 
 .progress-labels {
@@ -349,22 +336,11 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
-}
-
-.question-counter {
-  font-size: 0.8rem;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  color: #111827;
-}
-
-.score-counter {
-  font-size: 0.8rem;
   font-weight: 600;
-  color: #777;
+  color: var(--color-ink);
 }
 
-.progress-bar-segments {
+.progress-segments {
   display: flex;
   gap: 8px;
 }
@@ -373,206 +349,132 @@ onUnmounted(() => {
   flex: 1;
   height: 10px;
   border-radius: 10px;
-  background-color: #dcd8e8;
-}
-
-.segment.correct {
-  background-color: #d9f99d;
-}
-
-.segment.wrong {
-  background-color: #ff8a5b;
+  background-color: var(--color-line);
 }
 
 .segment.current {
-  background-color: #6d28d9;
+  background-color: var(--primary-base);
+}
+
+.segment.correct {
+  background-color: var(--color-success);
+}
+
+.segment.wrong {
+  background-color: var(--color-error);
 }
 
 #question-title {
+  font-size: var(--font-size-h2);
   text-align: center;
-  font-size: 2.2rem;
-  font-weight: 800;
-  color: #111827;
-  margin: 0 0 28px 0;
-  letter-spacing: -0.5px;
+  margin-bottom: 16px;
 }
 
-#flag-stage {
-  background-color: #ffffff;
-  border: 2px solid #111827;
-  border-radius: 18px;
-  padding: 36px;
-  position: relative;
+/* The flag to guess */
+#flag-card {
   display: flex;
   justify-content: center;
-  align-items: center;
   margin-bottom: 24px;
-  box-shadow: 3px 3px 0 #111827;
 }
 
-.flag-number {
-  position: absolute;
-  top: 18px;
-  left: 22px;
-  font-size: 0.7rem;
-  font-weight: 800;
-  color: #6d28d9;
-  letter-spacing: 0.5px;
-}
-
-.flag-frame {
-  width: 260px;
-  height: 175px;
-  background-color: #ffffff;
-  border: 2px solid #111827;
-  border-radius: 12px;
-  box-shadow: 4px 4px 0 #111827;
-  overflow: hidden;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.flag-svg {
-  width: 100%;
-  height: 100%;
+.flag-image {
+  height: 180px;
+  width: auto;
+  max-width: 100%;
   object-fit: contain;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-small);
 }
 
-.explorer-hint {
-  position: absolute;
-  bottom: 16px;
-  right: 22px;
-  font-size: 0.7rem;
-  font-weight: 800;
-  color: #6d28d9;
-  letter-spacing: 0.5px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-#choices-grid {
+/* The 4 answers */
+#choices {
+  margin-bottom: 24px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
-  margin-bottom: 28px;
 }
 
-.choice-card {
-  background-color: #ffffff;
-  border: 2px solid #111827;
-  border-radius: 14px;
-  box-shadow: 3px 3px 0 #111827;
-  padding: 18px 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-
-.choice-card:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 #111827;
-}
-
-.choice-card.selected {
-  background-color: #6d28d9;
-  color: #ffffff;
-}
-
-.choice-left {
+.choice {
   display: flex;
   align-items: center;
   gap: 14px;
+  padding: 16px 24px;
+  border-radius: var(--radius);
+  text-align: left;
+  color: var(--color-ink);
+  background-color: var(--color-surface);
+}
+
+.choice.active {
+  background-color: var(--primary-bg-subtle);
+}
+
+.choice:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.choice.is-correct {
+  background-color: var(--color-success-light);
+}
+
+.choice.is-wrong {
+  background-color: var(--color-error-light);
+}
+
+.choice-flag {
+  height: 28px;
+  width: auto;
+  margin-left: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
 }
 
 .choice-letter {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  border: 2px solid #111827;
-  background-color: #f8f5ef;
-  color: #111827;
-  font-weight: 800;
-  font-size: 0.85rem;
   display: flex;
   justify-content: center;
   align-items: center;
-}
-
-.choice-card.selected .choice-letter {
-  background-color: #ffffff;
-  color: #111827;
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  background-color: var(--color-soft);
+  border: 2px solid var(--color-ink);
 }
 
 .choice-name {
   font-size: 1.05rem;
   font-weight: 600;
-  color: #111827;
 }
 
-.choice-card.selected .choice-name {
-  color: #ffffff;
-}
-
-.selected-badge {
-  background-color: #ffffff;
-  color: #111827;
-  border: 1.5px solid #111827;
-  border-radius: 20px;
-  padding: 4px 12px;
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-}
-
-.answer-feedback {
+/* Message after the answer */
+#feedback {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0 0 24px;
+  flex-direction: column;
+  gap: 4px;
   padding: 16px 20px;
-  border: 2px solid #111827;
-  border-radius: 14px;
-  box-shadow: 3px 3px 0 #111827;
 }
 
-.answer-feedback.is-correct {
-  background-color: #d9f99d;
+#feedback.is-correct {
+  --card-background: var(--color-success-light);
 }
 
-.answer-feedback.is-wrong {
-  background-color: #fee2e2;
+#feedback.is-wrong {
+  --card-background: var(--color-error-light);
 }
 
-.answer-feedback-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  border: 2px solid #111827;
-  border-radius: 50%;
-  background-color: #ffffff;
-  color: #111827;
-  font-size: 1.2rem;
-  font-weight: 900;
-}
-
-.answer-feedback-title,
-.answer-feedback-detail {
+.feedback-title,
+.feedback-detail {
   margin: 0;
-  color: #111827;
+  color: var(--color-ink);
 }
 
-.answer-feedback-title {
-  font-size: 1rem;
+.feedback-title {
   font-weight: 800;
 }
 
-.answer-feedback-detail {
+.feedback-detail {
   margin-top: 2px;
   font-size: 0.9rem;
 }
@@ -581,59 +483,28 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
+  font-weight: 600;
   margin-bottom: 24px;
 }
 
-.keyboard-hint {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #777;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-#calm-note {
-  text-align: center;
-  color: #777;
-  font-size: 0.85rem;
-  margin: 0;
-}
-
 @media (max-width: 768px) {
-  #quiz-question-content {
-    padding: 24px 16px 32px;
-  }
-
-  #top-bar,
-  #action-bar {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .quiz-meta-pills {
-    flex-wrap: wrap;
-  }
-
-  #choices-grid {
+  #choices {
     grid-template-columns: 1fr;
   }
 
-  #question-title {
-    font-size: 1.8rem;
+  .flag-image {
+    height: 140px;
   }
 
-  #flag-stage {
-    min-height: 230px;
-    padding: 48px 16px 56px;
+  #action-bar {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    text-align: center;
   }
 
-  .flag-frame {
-    width: min(260px, 70vw);
-    height: auto;
-    aspect-ratio: 3 / 2;
+  #choices {
+    gap: 12px;
   }
-
 }
 </style>

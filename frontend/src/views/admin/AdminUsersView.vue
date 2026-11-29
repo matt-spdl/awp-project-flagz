@@ -154,28 +154,30 @@ onMounted(() => fetchUsers(1))
 
     <div class="d-flex flex-column gap-4">
       <section class="card">
-        <form class="d-flex flex-wrap gap-2" @submit.prevent="fetchUsers(1)">
+        <form class="filters-form d-flex flex-wrap gap-2" @submit.prevent="fetchUsers(1)">
           <input
             v-model="searchQuery"
             type="search"
-            class="flex-grow-1"
+            class="form-control flex-grow-1"
             placeholder="Search by username or display name..."
           />
 
-          <select v-model="selectedRole" @change="fetchUsers(1)">
+          <select v-model="selectedRole" class="form-select w-auto" @change="fetchUsers(1)">
             <option value="">All roles</option>
             <option value="user">user</option>
             <option value="admin">admin</option>
           </select>
 
-          <select v-model="selectedLastLogin" @change="fetchUsers(1)">
+          <select v-model="selectedLastLogin" class="form-select w-auto" @change="fetchUsers(1)">
             <option value="">All connections</option>
             <option value="logged_in">Already logged in</option>
             <option value="never">Never logged in</option>
           </select>
 
-          <button type="submit" class="btn-primary clickable">Search</button>
-          <button type="button" class="btn-soft clickable" @click="resetFilters">Reset</button>
+          <button type="submit" class="button-primary button-small">Search</button>
+          <button type="button" class="button-secondary button-small" @click="resetFilters">
+            Reset
+          </button>
         </form>
       </section>
 
@@ -183,46 +185,57 @@ onMounted(() => fetchUsers(1))
         <p v-if="loading" class="text-small">Loading users...</p>
         <p v-else-if="users.length === 0" class="text-small">No users found.</p>
 
-        <table v-else class="table align-middle mb-0">
-          <thead>
-            <tr>
-              <th><h6>Username</h6></th>
-              <th><h6>Display Name</h6></th>
-              <th><h6>Role</h6></th>
-              <th><h6>Created At</h6></th>
-              <th><h6>Last Login</h6></th>
-              <th><h6>Quiz Stats</h6></th>
-              <th><h6>Actions</h6></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="user in users" :key="user.id">
-              <td class="fw-bold">{{ user.username }}</td>
-              <td>{{ user.display_name }}</td>
-              <td>{{ user.role }}</td>
-              <td class="text-small">{{ formatDate(user.created_at) }}</td>
-              <td class="text-small">{{ formatDate(user.last_login_at) }}</td>
-              <td class="text-small">
-                <template v-if="user.stats">
-                  {{ user.stats.quizzes_completed }}/{{ user.stats.quizzes_played }} quizzes · Avg:
-                  {{ user.stats.average_score !== null ? `${user.stats.average_score}%` : '-' }} ·
-                  {{ user.stats.mastered_countries }}/{{ user.stats.total_countries }} countries
-                </template>
-                <span v-else>-</span>
-              </td>
-              <td>
-                <div class="d-flex gap-2">
-                  <button type="button" class="btn-soft clickable" @click="openEdit(user)">
-                    Edit
-                  </button>
-                  <button type="button" class="btn-danger clickable" @click="openDelete(user)">
-                    Delete
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div v-else class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th><h6>Username</h6></th>
+                <th><h6>Display Name</h6></th>
+                <th><h6>Role</h6></th>
+                <th><h6>Created At</h6></th>
+                <th><h6>Last Login</h6></th>
+                <th><h6>Quiz Stats</h6></th>
+                <th><h6>Actions</h6></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="user in users" :key="user.id">
+                <td class="fw-bold">{{ user.username }}</td>
+                <td>{{ user.display_name }}</td>
+                <td>{{ user.role }}</td>
+                <td class="text-small text-nowrap">{{ formatDate(user.created_at) }}</td>
+                <td class="text-small text-nowrap">{{ formatDate(user.last_login_at) }}</td>
+                <td class="text-small text-nowrap">
+                  <template v-if="user.stats">
+                    {{ user.stats.quizzes_completed }}/{{ user.stats.quizzes_played }} quizzes ·
+                    Avg:
+                    {{ user.stats.average_score !== null ? `${user.stats.average_score}%` : '-' }} ·
+                    {{ user.stats.mastered_countries }}/{{ user.stats.total_countries }} countries
+                  </template>
+                  <span v-else>-</span>
+                </td>
+                <td>
+                  <div class="d-flex gap-2">
+                    <button
+                      type="button"
+                      class="button-secondary button-small"
+                      @click="openEdit(user)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="button-secondary button-small btn-danger"
+                      @click="openDelete(user)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <div
           v-if="meta.totalPages > 1"
@@ -230,7 +243,7 @@ onMounted(() => fetchUsers(1))
         >
           <button
             type="button"
-            class="btn-soft clickable"
+            class="button-secondary button-small"
             :disabled="currentPage <= 1"
             @click="fetchUsers(currentPage - 1)"
           >
@@ -239,7 +252,7 @@ onMounted(() => fetchUsers(1))
           <span class="fw-bold">Page {{ currentPage }} / {{ meta.totalPages }}</span>
           <button
             type="button"
-            class="btn-soft clickable"
+            class="button-secondary button-small"
             :disabled="currentPage >= meta.totalPages"
             @click="fetchUsers(currentPage + 1)"
           >
@@ -287,25 +300,41 @@ onMounted(() => fetchUsers(1))
         <form class="d-flex flex-column gap-3" @submit.prevent="updateUser">
           <div class="d-flex flex-column gap-1">
             <label for="username" class="fw-bold">Username</label>
-            <input id="username" v-model="editForm.username" type="text" required />
+            <input
+              id="username"
+              v-model="editForm.username"
+              type="text"
+              class="form-control"
+              required
+            />
           </div>
 
           <div class="d-flex flex-column gap-1">
             <label for="display_name" class="fw-bold">Display Name</label>
-            <input id="display_name" v-model="editForm.display_name" type="text" required />
+            <input
+              id="display_name"
+              v-model="editForm.display_name"
+              type="text"
+              class="form-control"
+              required
+            />
           </div>
 
           <div class="d-flex flex-column gap-1">
             <label for="role" class="fw-bold">Role</label>
-            <select id="role" v-model="editForm.role">
+            <select id="role" v-model="editForm.role" class="form-select">
               <option value="user">user</option>
               <option value="admin">admin</option>
             </select>
           </div>
 
           <div class="d-flex gap-2">
-            <button type="submit" class="btn-primary clickable">Save</button>
-            <button type="button" class="btn-soft clickable" @click="selectedUser = null">
+            <button type="submit" class="button-primary button-small">Save</button>
+            <button
+              type="button"
+              class="button-secondary button-small"
+              @click="selectedUser = null"
+            >
               Cancel
             </button>
           </div>
@@ -322,12 +351,24 @@ onMounted(() => fetchUsers(1))
         <form class="d-flex flex-column gap-3" @submit.prevent="deleteUser">
           <div class="d-flex flex-column gap-1">
             <label for="admin_password" class="fw-bold">Your password</label>
-            <input id="admin_password" v-model="adminPassword" type="password" required />
+            <input
+              id="admin_password"
+              v-model="adminPassword"
+              type="password"
+              class="form-control"
+              required
+            />
           </div>
 
           <div class="d-flex gap-2">
-            <button type="submit" class="btn-danger clickable">Confirm delete</button>
-            <button type="button" class="btn-soft clickable" @click="userToDelete = null">
+            <button type="submit" class="button-secondary button-small btn-danger">
+              Confirm delete
+            </button>
+            <button
+              type="button"
+              class="button-secondary button-small"
+              @click="userToDelete = null"
+            >
               Cancel
             </button>
           </div>
@@ -345,28 +386,10 @@ onMounted(() => fetchUsers(1))
   box-shadow: var(--shadow);
 }
 
-input,
-select,
-button {
-  padding: 8px 14px;
+.form-control,
+.form-select {
   border: var(--border);
   border-radius: var(--radius-small);
-  font: inherit;
-  background-color: var(--color-surface);
-  color: var(--color-ink);
-}
-
-button {
-  font-weight: 700;
-}
-
-.btn-primary {
-  background-color: var(--primary-base);
-  color: var(--primary-contrast);
-}
-
-.btn-soft {
-  background-color: var(--color-soft);
 }
 
 .btn-danger {
@@ -388,6 +411,8 @@ button {
 .modal-box {
   width: 100%;
   max-width: 480px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   border: var(--border);
   box-shadow: var(--shadow);
 }
@@ -404,5 +429,19 @@ button {
 .user-stats-box div {
   display: flex;
   flex-direction: column;
+}
+
+@media (max-width: 768px) {
+  .filters-form {
+    flex-direction: column;
+  }
+
+  .filters-form .form-select {
+    width: 100% !important;
+  }
+
+  .user-stats-box {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

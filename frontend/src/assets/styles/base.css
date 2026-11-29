@@ -21,6 +21,13 @@
   --color-soft: #f8f5ef; /* options that are not selected */
   --color-line: #e5e0d8; /* light borders */
 
+  --color-success: #22c55e;
+  --color-success-light: #dcfce7;
+  --color-success-dark: #15803d; /* text, readable on a light background */
+  --color-error: #ef4444;
+  --color-error-light: #fee2e2;
+  --color-error-dark: #b91c1c;
+
   --border: 2px solid var(--color-ink);
   --radius: 16px;
   --radius-small: 10px;
@@ -123,6 +130,7 @@ h6 {
 */
 .card {
   display: block;
+  flex-direction: row;
   padding: 24px;
   background-color: var(--card-background, var(--color-surface));
   border: none;

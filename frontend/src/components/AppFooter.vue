@@ -22,6 +22,7 @@ import logo from '../assets/images/flagz_logo.svg'
 
 <style scoped>
 .app-footer {
+  padding-top: 32px;
   background-color: var(--color-surface);
 }
 
