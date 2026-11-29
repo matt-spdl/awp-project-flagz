@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
                 </div>
               </div>
             </template>
-          </na%v>
+          </nav>
 
           <div class="user">
             <template v-if="isAuthenticated">
