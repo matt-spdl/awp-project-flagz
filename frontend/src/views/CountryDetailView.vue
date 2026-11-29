@@ -9,9 +9,11 @@ const country = ref(null)
 
 const mapEmbedUrl = computed(() => {
   if (!country.value) return ''
+  if (country.value.latitude == null || country.value.longitude == null) return ''
 
   const latitude = Number(country.value.latitude)
   const longitude = Number(country.value.longitude)
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return ''
 
   const bounds = [
     longitude - 2,
@@ -51,13 +53,17 @@ onMounted(async () =>{
 
         <header class="country-heading">
             <img
+                v-if="country.flag_url_svg"
                 :src="country.flag_url_svg"
                 :alt="`Flag of ${country.name}`"
                 class="country-flag"
             />
+            <span v-else class="country-flag country-flag-fallback" aria-hidden="true">
+                {{ country.flag_emoji || '🏳️' }}
+            </span>
 
         <div>
-            <p>{{ country.region }} / {{ country.subregion }}</p>
+            <p>{{ country.region || 'N/A' }} / {{ country.subregion || 'N/A' }}</p>
             <h1>{{ country.name }}</h1>
         </div>
         </header>
@@ -71,7 +77,9 @@ onMounted(async () =>{
                 class="country-map"
                 loading="lazy"
             ></iframe>
+            <p v-else class="map-unavailable">Location coordinates are unavailable.</p>
             <a 
+                v-if="country.google_maps_url"
                 :href="country.google_maps_url"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -85,22 +93,22 @@ onMounted(async () =>{
   <section v-if="country" class="field-guide">
         <h2>The field guide</h2>
         <p><strong>Official name</strong>{{ country.official_name || 'N/A' }}</p>
-        <p><strong>ISO codes</strong>{{ country.iso2 }} / {{ country.iso3 }}</p>
+        <p><strong>ISO code</strong>{{ country.iso2 || 'N/A' }}</p>
         <p><strong>Capital</strong> {{ country.capitals?.[0]?.name || 'N/A' }}</p>
         <p><strong>Population</strong> {{ country.population?.toLocaleString() || 'N/A' }}</p>
         <p>
             <strong>Languages</strong>
-            {{ country.languages?.map(language => language.name).join(',') || 'N/A' }}
+            {{ country.languages?.join(', ') || 'N/A' }}
         </p>
         <p>
             <strong>Currency</strong>
-            {{ country.currencies?.map(currency => currency.name).join(',') || 'N/A' }}
+            {{ country.currencies?.map(currency => currency.name).join(', ') || 'N/A' }}
         </p>
         <p><strong>Time zone</strong> {{ country.timezones?.join(',') || 'N/A' }}</p>
         <p><strong>Area</strong> {{ country.area_km2?.toLocaleString() || 'N/A' }} km²</p>
         <p>
             <strong>Coastline</strong>
-            {{ country.landlocked ? 'Landlocked' : 'Has coastline' }}
+            {{ country.landlocked == null ? 'N/A' : country.landlocked ? 'Landlocked' : 'Has coastline' }}
         </p>
     </section>
     <section v-if="country" class="country-story">
@@ -165,6 +173,12 @@ onMounted(async () =>{
     background: #ffffff;
     border: 2px solid #111827;
     border-radius: 12px;
+}
+
+.country-flag-fallback {
+    display: grid;
+    place-items: center;
+    font-size: 2.5rem;
 }
 
 .country-heading p{
