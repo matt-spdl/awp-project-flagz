@@ -5,7 +5,7 @@ import FormError from '../../components/FormError.vue'
 import { useToast } from 'vue-toastification'
 import { setSession } from '../../composables/auth'
 import { request } from '../../utils/request.js'
-import earthImage from '../../assets/earth.png'
+import logo from '../../assets/images/flagz_logo.svg'
 
 const router = useRouter()
 const route = useRoute()
@@ -43,12 +43,10 @@ async function submit() {
 
 <template>
   <div class="auth-page">
-    <aside class="auth-brand-panel">
+    <aside class="auth-brand-panel logo-pattern">
       <div class="brand-copy">
-        <h1>Atlas</h1>
-        <p class="brand-tagline">Explore the world, one flag at a time.</p>
+        <img :src="logo" alt="Flagz" class="brand-logo" />
       </div>
-      <img :src="earthImage" alt="Illustration de la planète Terre" class="earth-illustration" />
     </aside>
 
     <section>
@@ -104,36 +102,20 @@ async function submit() {
   background: #e7deff;
 }
 
+.auth-brand-panel.logo-pattern::before {
+  height: 600vmax;
+}
+
 .brand-copy {
   width: min(100%, 460px);
   text-align: center;
 }
 
-.brand-copy p {
-  width: 100%;
-}
-
-.brand-copy h1 {
-  margin: 0;
-  color: #111827;
-  font-size: clamp(3.5rem, 6vw, 5.5rem);
-  font-weight: 900;
-  letter-spacing: -0.07em;
-  line-height: 0.95;
-}
-
-.brand-tagline {
-  margin: 16px 0 0;
-  color: #374151;
-  font-size: 1.05rem;
-}
-
-.earth-illustration {
+.brand-logo {
   display: block;
-  width: min(100%, 350px);
-  margin-top: 28px;
-  overflow: visible;
-  transform: translate(3.5%, 9%);
+  width: min(100%, 300px);
+  height: auto;
+  margin: 0 auto;
 }
 
 section {
