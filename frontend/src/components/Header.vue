@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { clearSession, currentUser, isAuthenticated } from '../composables/auth'
+import logo from '../assets/images/flagz_logo.svg'
 
 const router = useRouter()
 const toast = useToast()
@@ -30,9 +31,9 @@ function logout() {
 
 <template>
     <nav class="navbar-custom navbar sticky-top">
-      <div class="logo">
-        Name and logo
-      </div>
+      <RouterLink to="/dashboard" class="logo">
+        <img :src="logo" alt="Flagz" />
+      </RouterLink>
 
       <div class="nav-links desktop-only">
         <template v-if="isAuthenticated">
@@ -131,8 +132,13 @@ function logout() {
 }
 
 .logo {
-  font-weight: bold;
-  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+}
+
+.logo img {
+  height: 28px;
+  width: auto;
 }
 
 .mobile-only {

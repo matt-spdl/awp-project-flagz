@@ -54,10 +54,10 @@ onMounted(loadQuiz)
                         </div>
                     </div>
                     <div class="hero-actions">
-                        <button type="button" @click="router.push('/quiz/setup')">
+                        <button type="button" class="button-primary" @click="router.push('/quiz/setup')">
                             Change quiz settings
                         </button>
-                        <button type="button" @click="router.push('/dashboard')">
+                        <button type="button" class="button-secondary" @click="router.push('/dashboard')">
                             Dashboard
                         </button>
                     </div>
@@ -207,19 +207,6 @@ onMounted(loadQuiz)
 
 .hero-actions button {
   min-width: 160px;
-  padding: 10px 14px;
-  color: #fff;
-  background: #6d28d9;
-  border: 2px solid #111827;
-  border-radius: 10px;
-  box-shadow: 2px 2px 0 #111827;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.hero-actions button:hover {
-  background: #5521ad;
 }
 
 @media (max-width: 760px) {

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { request } from '../../utils/request.js'
 import PageHeader from '../../components/PageHeader.vue'
+import OptionGroup from '../../components/OptionGroup.vue'
 
 const router = useRouter()
 const toast = useToast()
@@ -31,15 +32,31 @@ async function loadContinents() {
 
 onMounted(loadContinents)
 
-function toggleContinent(continentName) {
-  if (selectedContinents.value.includes(continentName)) {
-    selectedContinents.value = selectedContinents.value.filter((name) => name !== continentName)
-  } else {
-    selectedContinents.value.push(continentName)
-  }
-}
+// Choices given to the OptionGroup components
+const continentOptions = computed(() => {
+  return continents.value.map((continent) => ({
+    value: continent.name,
+    label: continent.name,
+    count: continent.country_count,
+  }))
+})
 
-// The number of countries the questions will be taken from.
+const questionOptions = [
+  { value: 5, label: '5' },
+  { value: 10, label: '10' },
+  { value: 20, label: '20' },
+  { value: 30, label: '30' },
+]
+
+const modeOptions = [
+  {
+    value: true,
+    label: 'New countries first',
+    description: "Countries you haven't found yet come up first.",
+  },
+  { value: false, label: 'All countries', description: 'Any country can come up.' },
+]
+
 const poolSize = computed(() => {
   let total = 0
 
@@ -57,8 +74,8 @@ const poolSize = computed(() => {
 
 const poolText = computed(() => {
   if (isLoadingContinents.value) return '...'
-  // The continents could not be loaded: we don't know the number of countries
-  if (continents.value.length === 0) return '-'
+  // If the continents could not be loaded: we don't know the number of countries
+  if (continents.value.length === 0) return 'X'
   return poolSize.value
 })
 
@@ -115,32 +132,13 @@ const estimatedTime = computed(() => {
 
           <p v-if="isLoadingContinents" class="text-small">Loading...</p>
 
-          <template v-else>
-            <div class="all-continents-row">
-              <button
-                type="button"
-                class="continent-btn clickable"
-                :class="{ active: selectedContinents.length === 0 }"
-                @click="selectedContinents = []"
-              >
-                Whole world
-              </button>
-            </div>
-
-            <div id="continent-selection">
-              <button
-                v-for="continent in continents"
-                :key="continent.name"
-                type="button"
-                class="continent-btn clickable"
-                :class="{ active: selectedContinents.includes(continent.name) }"
-                @click="toggleContinent(continent.name)"
-              >
-                {{ continent.name }}
-                <span class="country-count">{{ continent.country_count }}</span>
-              </button>
-            </div>
-          </template>
+          <OptionGroup
+            v-else
+            v-model="selectedContinents"
+            :options="continentOptions"
+            multiple
+            all-label="Whole world"
+          />
         </section>
 
         <section id="questions" class="card">
@@ -149,18 +147,7 @@ const estimatedTime = computed(() => {
             <h2 class="card-title">Number of questions</h2>
           </div>
 
-          <div id="question-selection">
-            <button
-              v-for="count in [5, 10, 20, 30]"
-              :key="count"
-              type="button"
-              class="question-btn clickable"
-              :class="{ active: questions === count }"
-              @click="questions = count"
-            >
-              {{ count }}
-            </button>
-          </div>
+          <OptionGroup v-model="questions" :options="questionOptions" size="large" />
         </section>
 
         <section id="mode" class="card">
@@ -169,30 +156,11 @@ const estimatedTime = computed(() => {
             <h2 class="card-title">Countries</h2>
           </div>
 
-          <div id="mode-selection">
-            <button
-              type="button"
-              class="mode-btn clickable"
-              :class="{ active: focusUndiscovered }"
-              @click="focusUndiscovered = true"
-            >
-              <span class="mode-title">New countries first</span>
-              <span class="text-small">Countries you haven't found yet come up first.</span>
-            </button>
-            <button
-              type="button"
-              class="mode-btn clickable"
-              :class="{ active: !focusUndiscovered }"
-              @click="focusUndiscovered = false"
-            >
-              <span class="mode-title">All countries</span>
-              <span class="text-small">Any country can come up.</span>
-            </button>
-          </div>
+          <OptionGroup v-model="focusUndiscovered" :options="modeOptions" size="large" />
         </section>
       </div>
 
-      <aside id="summary" class="card">
+      <aside id="summary" class="card logo-pattern">
         <div>
           <h2 class="card-title summary-title">Summary</h2>
 
@@ -219,7 +187,7 @@ const estimatedTime = computed(() => {
         <div class="summary-footer">
           <button
             type="button"
-            class="start-btn clickable"
+            class="button-primary button-full"
             :disabled="isStarting || notEnoughCountries"
             @click="startQuiz"
           >
@@ -268,80 +236,18 @@ const estimatedTime = computed(() => {
   border-radius: 100px;
   font-weight: 800;
   color: var(--accent-contrast);
-  background-color: var(--accent-base);
 }
 
-/* Option buttons (the raised border comes from .clickable): light, purple when selected */
-.continent-btn,
-.question-btn,
-.mode-btn {
-  background-color: var(--color-soft);
-  color: var(--color-ink);
+#continents .step-badge {
+  background-color: var(--accent-bg);
 }
 
-.continent-btn.active,
-.question-btn.active,
-.mode-btn.active {
-  background-color: var(--primary-bg-muted);
+#questions .step-badge {
+  background-color: #ffb78e;
 }
 
-.all-continents-row {
-  margin-bottom: 12px;
-}
-
-#continent-selection {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.continent-btn {
-  padding: 8px 16px;
-  border-radius: var(--radius-small);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.country-count {
-  margin-left: 6px;
-  padding: 1px 7px;
-  border-radius: var(--radius-small);
-  background-color: var(--color-surface);
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--color-muted);
-}
-
-#question-selection {
-  display: flex;
-  gap: 14px;
-}
-
-.question-btn {
-  flex: 1;
-  padding: 16px;
-  border-radius: 12px;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-#mode-selection {
-  display: flex;
-  gap: 14px;
-}
-
-.mode-btn {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px;
-  text-align: left;
-  border-radius: 12px;
-}
-
-.mode-title {
-  font-weight: 700;
+#mode .step-badge {
+  background-color: #6bbbf3;
 }
 
 #summary {
@@ -350,10 +256,6 @@ const estimatedTime = computed(() => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-}
-
-.summary-title {
-  margin-bottom: 28px;
 }
 
 .summary-list {
@@ -366,6 +268,7 @@ const estimatedTime = computed(() => {
   display: flex;
   justify-content: space-between;
   font-size: 0.9rem;
+  gap: 24px;
 }
 
 .summary-label {
@@ -380,23 +283,11 @@ const estimatedTime = computed(() => {
 }
 
 .summary-footer {
-  margin-top: 40px;
-  padding-top: 20px;
-  border-top: 1px solid var(--primary-border);
+  margin-top: 48px;
 }
 
 .summary-footer .text-error {
   margin: 12px 0 0 0;
-}
-
-.start-btn {
-  width: 100%;
-  padding: 14px 24px;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--primary-contrast);
-  background-color: var(--primary-base);
-  border-radius: 12px;
 }
 
 @media (max-width: 768px) {
@@ -406,14 +297,6 @@ const estimatedTime = computed(() => {
 
   #summary {
     flex: auto;
-  }
-
-  #question-selection {
-    flex-wrap: wrap;
-  }
-
-  #mode-selection {
-    flex-direction: column;
   }
 }
 </style>

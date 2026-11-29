@@ -118,7 +118,7 @@ onMounted(loadQuizzes)
       <section id="hero">
         <h2>Big world.<br>Bigger brain energy.</h2>
         <p class="hero-desc">One quiz. A world of possibilities.</p>
-        <button class="btn-solid" @click="$router.push('/quiz/setup')">Play a quiz &rarr;</button>
+        <button type="button" class="button-primary" @click="$router.push('/quiz/setup')">Play a quiz &rarr;</button>
       </section>
 
       <section id="stats">
@@ -186,7 +186,7 @@ onMounted(loadQuizzes)
               <td class="text-right">
                 <button 
                   type="button"
-                  class="btn-solid btn-small"
+                  class="button-primary button-small"
                   :disabled="replayingQuizId === quiz.id"
                   @click="replayQuiz(quiz)"
                 >
@@ -232,29 +232,6 @@ onMounted(loadQuizzes)
   font-size: 1.1rem;
   color: #333;
   margin-bottom: 24px;
-}
-
-.btn-solid {
-  background-color: #6c44e4;
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 1rem;
-  padding: 12px 24px;
-  border: 3px solid #1a1a1a;
-  border-radius: 12px;
-  box-shadow: 0 4px 0 #1a1a1a;
-  cursor: pointer;
-  transition: transform 0.1s, box-shadow 0.1s;
-}
-
-.btn-solid:active {
-  transform: translateY(4px);
-  box-shadow: 0 0 0 #1a1a1a;
-}
-
-.btn-small {
-  padding: 8px 16px;
-  font-size: 0.9rem;
 }
 
 #stats {

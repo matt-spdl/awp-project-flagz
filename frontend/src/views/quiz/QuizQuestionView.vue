@@ -17,7 +17,6 @@ const currentIndex = computed(() => Number(route.params.questionNumber) - 1)
 
 const question = computed(() => quiz.value?.questions?.[currentIndex.value] ?? null)
 
-
 const choices = computed(() => 
   Object.entries(question.value?.choices ?? {}).map(([key, choice]) => ({
     key,
@@ -140,7 +139,7 @@ onUnmounted(() => {
     <div id="quiz-question-content">
       <!-- BARRE DU HAUT : Exit & Badges -->
       <div id="top-bar">
-        <button type="button" class="btn-solid btn-exit" @click="router.push('/quiz/setup')">
+        <button type="button" class="button-secondary" @click="router.push('/quiz/setup')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
@@ -254,7 +253,6 @@ onUnmounted(() => {
             </div>
           </div>
 
-
           <!-- Barre d'action inférieure -->
           <div id="action-bar">
             <div class="keyboard-hint">
@@ -275,7 +273,7 @@ onUnmounted(() => {
             <button
               v-if="!answerResult"
               type="button"
-              class="btn-solid btn-check"
+              class="button-primary"
               :disabled="!selectedChoice || isSubmitting"
               @click="checkAnswer"
             >
@@ -285,7 +283,7 @@ onUnmounted(() => {
             <button
               v-else
               type="button"
-              class="btn-solid btn-check"
+              class="button-primary"
               @click="continueQuiz"
             >
               {{ answerResult.quiz.status === 'completed' ? 'See results →' : 'Next question →' }}
@@ -318,27 +316,6 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
-}
-
-.btn-solid {
-  background-color: #6d28d9;
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.95rem;
-  padding: 12px 22px;
-  border: 2px solid #111827;
-  border-radius: 12px;
-  box-shadow: 3px 3px 0 #111827;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  transition: transform 0.1s, box-shadow 0.1s;
-}
-
-.btn-solid:active {
-  transform: translateY(4px);
-  box-shadow: 0 0 0 #111827;
 }
 
 .quiz-meta-pills {
@@ -411,7 +388,6 @@ onUnmounted(() => {
   background-color: #6d28d9;
 }
 
-
 #question-title {
   text-align: center;
   font-size: 2.2rem;
@@ -420,7 +396,6 @@ onUnmounted(() => {
   margin: 0 0 28px 0;
   letter-spacing: -0.5px;
 }
-
 
 #flag-stage {
   background-color: #ffffff;
@@ -618,11 +593,6 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
-.btn-check {
-  padding: 14px 28px;
-  font-size: 1rem;
-}
-
 #calm-note {
   text-align: center;
   color: #777;
@@ -665,8 +635,5 @@ onUnmounted(() => {
     aspect-ratio: 3 / 2;
   }
 
-  .btn-check {
-    justify-content: center;
-  }
 }
 </style>

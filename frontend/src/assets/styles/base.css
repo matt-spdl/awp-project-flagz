@@ -33,6 +33,7 @@
   --font-size-h4: 1.125rem;
   --font-size-h5: 1rem;
   --font-size-h6: 0.875rem;
+  --font-size-h7: 0.75rem;
 }
 
 body {
@@ -135,35 +136,113 @@ h6 {
   color: var(--color-ink);
 }
 
-/* Clickable elements */
+/* Clickable elements (the buttons below get the same raised effect) */
 
-.clickable {
+.clickable,
+.button-primary,
+.button-secondary {
   border: var(--border);
   box-shadow: var(--shadow);
   cursor: pointer;
   transition:
     transform 0.1s ease,
-    box-shadow 0.1s ease;
+    box-shadow 0.1s ease,
+    background-color 0.1s ease;
 }
 
-.clickable:hover:not(:disabled) {
+.clickable:hover:not(:disabled),
+.button-primary:hover:not(:disabled),
+.button-secondary:hover:not(:disabled) {
   transform: translateY(1px);
   box-shadow: 0 2px 0 var(--color-ink);
 }
 
 .clickable:active:not(:disabled),
+.button-primary:active:not(:disabled),
+.button-secondary:active:not(:disabled),
 .clickable.active,
 .clickable.active:hover {
   transform: translateY(3px);
   box-shadow: none;
 }
 
-.clickable:disabled {
+.clickable:disabled,
+.button-primary:disabled,
+.button-secondary:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-/* Smaller big titles on phones */
+/* Buttons */
+
+.button-primary,
+.button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  border-radius: 12px;
+}
+
+/* For the main action of a page or a card */
+.button-primary {
+  color: var(--primary-contrast);
+  background-color: var(--primary-base);
+}
+
+/* For other actions*/
+.button-secondary {
+  color: var(--color-ink);
+  background-color: var(--color-surface);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background-color: var(--color-soft);
+}
+/* The size can be added to any button */
+.button-small {
+  padding: 8px 16px;
+  font-size: 0.875rem;
+  border-radius: var(--radius-small);
+}
+
+.button-full {
+  width: 100%;
+}
+
+/* Backgrounds */
+.logo-pattern {
+  --logo-pattern-size: 100px;
+  --logo-pattern-angle: -20deg;
+  --logo-pattern-opacity: 0.1;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.logo-pattern::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 400vmax;
+  height: 400vmax;
+  background-image: url('../images/logo-pattern.svg');
+  background-repeat: repeat;
+  background-position: center;
+  background-size: var(--logo-pattern-size, 160px) auto;
+  opacity: var(--logo-pattern-opacity, 0.1);
+  transform: translate(-50%, -50%) rotate(var(--logo-pattern-angle, -45deg));
+  pointer-events: none;
+}
+
 @media (max-width: 768px) {
   :root {
     --font-size-h1: clamp(1.8rem, 8vw, 2.2rem);

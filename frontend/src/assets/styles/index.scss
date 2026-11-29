@@ -4,7 +4,7 @@
 
 @use 'bootstrap/scss/theme' with (
   $theme-colors: (
-    // PRIMARY — Violet
+    // Violet
     'primary': (
         'base': #6c44e4,
         'fg': #5833c4,
@@ -17,7 +17,7 @@
         'contrast': #ffffff
       ),
 
-    // ACCENT — Lime
+    // Lime
     'accent': (
         'base': #c4f042,
         'fg': #536b0b,
@@ -31,63 +31,15 @@
       ),
   ),
 
-  // GLOBAL BACKGROUNDS
+  // Bg
   $theme-bgs: (
       'body': white,
     ),
 
-  // GLOBAL TEXT COLORS
+  // Color
   $theme-fgs: (
       'body': #000000,
     )
 );
 
 @use 'bootstrap/scss/bootstrap';
-
-/*
-:root {
-  --border-width: 2px !important;
-  --border-style: solid !important;
-  --border-color: hsl(256, 61%, 10%) !important;
-}
-
-body {
-  background-color: rgba(248, 245, 239, 1);
-}
-
-:root {
-  --clickable-shadow: 4px;
-  --clickable-hover-offset: 1px;
-  --clickable-transition: 0.15s ease;
-  --clickable-border-color: hsl(256, 61%, 10%);
-}
-
-:is(.btn, input[type='button'], input[type='submit'], input[type='reset'], .page-link):not(
-  .btn-text
-) {
-  --btn-border-width: var(--border-width);
-  --btn-border-color: var(--border-color);
-  --btn-border-radius: var(--radius-6);
-  box-shadow: 0 var(--clickable-shadow) 0 var(--clickable-border-color);
-  transition:
-    transform var(--clickable-transition),
-    box-shadow var(--clickable-transition);
-
-  &:hover:not(:disabled) {
-    transform: translateY(var(--clickable-hover-offset));
-    box-shadow: 0 calc(var(--clickable-shadow) - var(--clickable-hover-offset)) 0
-      var(--clickable-border-color);
-  }
-
-  &:active:not(:disabled) {
-    transform: translateY(var(--clickable-shadow));
-    box-shadow: 0 0 0 var(--clickable-border-color);
-  }
-
-  &:focus-visible {
-    transform: translateY(var(--clickable-hover-offset));
-    box-shadow: 0 calc(var(--clickable-shadow) - var(--clickable-hover-offset)) 0
-      var(--clickable-border-color);
-  }
-}
-*/
