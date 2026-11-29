@@ -32,7 +32,7 @@ The countries file is already generated. To build it again from the REST Countri
 cd backend
 npm ci
 cp .env.example .env
-npm run dev
+npm start
 ```
 
 In `.env`, fill in at least the MySQL access (`DB_USER`, `DB_PASSWORD`...) and a `JWT_SECRET` of 32 characters or more. The API then runs on `http://localhost:3000`.
@@ -43,7 +43,8 @@ In `.env`, fill in at least the MySQL access (`DB_USER`, `DB_PASSWORD`...) and a
 cd frontend
 npm ci
 cp .env.example .env
-npm run dev
+npm run build
+npm run preview
 ```
 
 The `.env` only holds the API address (`VITE_API_BASE_URL=http://localhost:3000/api`). The site runs on `http://localhost:5173`.
