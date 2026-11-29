@@ -5,7 +5,7 @@ import CountryCard from '../components/CountryCard.vue'
 import PageHeader from '../components/PageHeader.vue'
 
 const countries = ref([])
-const meta = ref({})
+const totalCountries = ref(0)
 const currentPage = ref(1)
 const loading = ref(true)
 const LIMIT = 8
@@ -39,33 +39,15 @@ const paginatedCountries = computed(() => {
   return filteredCountries.value.slice(start, start + LIMIT)
 })
 
-async function fetchCountries(page = 1) {
+async function fetchCountries() {
   loading.value = true
-  try {
-    const params = new URLSearchParams({
-      page,
-      limit: LIMIT,
-    })
-
-    const query = searchQuery.value.trim()
-    if(query){
-      params.set('q',query)
-    }
-
-    if (selectedContinent.value){
-      params.set('continent',selectedContinent.value)
-    }
-
-    const result = await request(`/countries/all`)
+  try{
+    const result = await request('/countries/all')
     countries.value = result.data
-    meta.value = {
-      total: result.data.length,
-      totalPages : 1,
-    }
-
-  } catch (error) {
-    console.error('Error loading countries:', error)
-  } finally {
+    totalCountries.value = result.data.length
+  } catch(error){
+    console.error('Error loading countries: ',error)
+  }finally{
     loading.value = false
   }
 }
@@ -87,7 +69,7 @@ function prevPage() {
 }
 
 onMounted(() => {
-  fetchCountries(currentPage.value)
+  fetchCountries()
 })
 </script>
 
@@ -100,7 +82,7 @@ onMounted(() => {
         <div class="discoveries-card">
           <div class="discovery-info">
             <span class="discovery-label">YOUR DISCOVERIES</span>
-            <span class="discovery-score">/{{ meta.total }}</span>
+            <span class="discovery-score">/{{ totalCountries }}</span>
           </div>
         </div>
       </PageHeader>
