@@ -215,7 +215,34 @@ h6 {
   width: 100%;
 }
 
-/* Smaller big titles on phones */
+/* Backgrounds */
+.logo-pattern {
+  --logo-pattern-size: 100px;
+  --logo-pattern-angle: -20deg;
+  --logo-pattern-opacity: 0.1;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.logo-pattern::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 400vmax;
+  height: 400vmax;
+  background-image: url('../images/logo-pattern.svg');
+  background-repeat: repeat;
+  background-position: center;
+  background-size: var(--logo-pattern-size, 160px) auto;
+  opacity: var(--logo-pattern-opacity, 0.1);
+  transform: translate(-50%, -50%) rotate(var(--logo-pattern-angle, -45deg));
+  pointer-events: none;
+}
+
 @media (max-width: 768px) {
   :root {
     --font-size-h1: clamp(1.8rem, 8vw, 2.2rem);

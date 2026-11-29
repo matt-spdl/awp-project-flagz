@@ -160,7 +160,7 @@ const estimatedTime = computed(() => {
         </section>
       </div>
 
-      <aside id="summary" class="card">
+      <aside id="summary" class="card logo-pattern">
         <div>
           <h2 class="card-title summary-title">Summary</h2>
 
