@@ -1,99 +1,96 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useToast } from 'vue-toastification'
 import { currentUser } from '../composables/auth'
 import { request } from '../utils/request.js'
-import {useRouter } from 'vue-router'
 import PageHeader from '../components/PageHeader.vue'
 
 const router = useRouter()
+const toast = useToast()
+
+const PAGE_SIZE = 10
+
+const stats = ref(null)
 const quizzes = ref([])
-const allQuizzes = ref([])
-const totalQuizzes = ref(0)
-const isLoading = ref(true)
-const errorMessage = ref('')
+const page = ref(1)
+const totalPages = ref(1)
+const isLoadingQuizzes = ref(true)
 const replayingQuizId = ref(null)
-const replayError = ref('')
-const today = new Intl.DateTimeFormat('en-US',{
-  weekday: 'long',
-  month : 'short',
-  day: 'numeric',
-})
-  .format(new Date())
-  .toUpperCase()
 
-const accuracy = computed(() => {
-  const answeredCount = allQuizzes.value.reduce(
-    (total, quiz) => total + Number(quiz.current_question_index || 0),
-    0
-  )
-
-  if (answeredCount === 0) return '-'
-
-  const correctCount = allQuizzes.value.reduce((total, quiz) => {
-    const answered = Number(quiz.current_question_index || 0)
-    const correct = Math.round((Number(quiz.score || 0) * answered) / 100)
-    return total + correct
-  }, 0)
-
-  return `${Math.round((correctCount / answeredCount) * 100)}%`
+const averageScore = computed(() => {
+  if (!stats.value || stats.value.average_score === null) return '-'
+  return `${Math.round(stats.value.average_score)}%`
 })
 
-const answeredQuestions = computed(() => 
-  allQuizzes.value.reduce(
-    (total, quiz) => total + Number(quiz.current_question_index || 0),
-    0,
-  ),
-)
-
-async function loadQuizzes(){
-  try{
-    const { data, meta } = await request('/quizzes?page=1&limit=100')
-    const allAttempts = [...data]
-
-    if (meta.totalPages > 1) {
-      const otherPages = await Promise.all(
-        Array.from({ length: meta.totalPages - 1 }, (_, index) =>
-          request(`/quizzes?page=${index + 2}&limit=100`),
-        ),
-      )
-
-      otherPages.forEach((page) => allAttempts.push(...page.data))
-    }
-
-    allQuizzes.value = allAttempts
-    const completedResult = await request('/quizzes?status=completed&page=1&limit=3')
-    quizzes.value = completedResult.data
-    totalQuizzes.value = completedResult.meta.total
+// The stats are computed by the backend and sent with the user
+async function loadStats() {
+  try {
+    const { data } = await request(`/users/${currentUser.value.id}`)
+    stats.value = data.stats
   } catch (error) {
-    errorMessage.value = error.message
-  } finally {
-    isLoading.value = false
+    toast.error(`Could not load your stats: ${error.message}`)
   }
 }
 
-async function replayQuiz(quiz){
-  replayError.value = ''
+async function loadQuizzes() {
+  isLoadingQuizzes.value = true
+
+  try {
+    const { data, meta } = await request(`/quizzes?page=${page.value}&limit=${PAGE_SIZE}`)
+    quizzes.value = data
+    totalPages.value = Math.max(meta.totalPages, 1)
+  } catch (error) {
+    toast.error(`Could not load your quizzes: ${error.message}`)
+  } finally {
+    isLoadingQuizzes.value = false
+  }
+}
+
+function goToPage(newPage) {
+  if (newPage < 1 || newPage > totalPages.value) return
+  page.value = newPage
+  loadQuizzes()
+}
+
+// The backend creates a new quiz with the same questions, the old score stays in the history
+async function replayQuiz(quiz) {
+  if (replayingQuizId.value) return
   replayingQuizId.value = quiz.id
 
   try {
-    const { data } = await request('/quizzes', {
-      method: 'POST',
-      body: {
-        question_count: quiz.total_questions,
-        ...(quiz.regions?.length ? {regions: quiz.regions} : {}),
-        focus_undiscovered: quiz.focus_undiscovered,
-      },
-    })
-
-    await router.push(`/quiz/${data.id}/question/1`)
-  } catch(error) {
-    replayError.value = error.message
-  }finally{
+    const { data } = await request(`/quizzes/${quiz.id}/replay`, { method: 'POST' })
+    router.push(`/quiz/${data.id}/question/1`)
+  } catch (error) {
+    toast.error(`Could not replay the quiz: ${error.message}`)
     replayingQuizId.value = null
   }
 }
 
-function formatDate(dateValue){
+// Share of countries found, used for the progress bar of the first card
+const foundPercent = computed(() => {
+  if (!stats.value || stats.value.total_countries === 0) return 0
+  return Math.round((stats.value.mastered_countries / stats.value.total_countries) * 100)
+})
+
+// Color of the score pill: green for a good score, lime for an average one, red for a low one
+function scoreClass(quiz) {
+  // An unfinished quiz has no real score yet
+  if (quiz.status !== 'completed') return 'is-pending'
+  if (quiz.score >= 80) return 'is-good'
+  if (quiz.score >= 50) return 'is-average'
+  return 'is-low'
+}
+
+function continueQuiz(quiz) {
+  router.push(`/quiz/${quiz.id}/question/${quiz.current_question_index + 1}`)
+}
+
+function continentsText(quiz) {
+  return quiz.continents?.length ? quiz.continents.join(', ') : 'Whole world'
+}
+
+function formatDate(dateValue) {
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
@@ -102,242 +99,297 @@ function formatDate(dateValue){
   }).format(new Date(dateValue))
 }
 
-onMounted(loadQuizzes)
-
+onMounted(() => {
+  loadStats()
+  loadQuizzes()
+})
 </script>
 
 <template>
-  <div class="container">
+  <!-- Full width wrapper so the logo pattern covers the whole page background -->
+  <div id="dashboard-page" class="logo-pattern">
+    <div class="container">
       <PageHeader
-        :title="`Hey ${currentUser?.display_name || 'User'}, ready to roam?`"
-        subtitle="A little curiosity goes a long way. Let's put it on the map."
+        :title="`Hello, ${currentUser?.display_name || 'player'}`"
+        subtitle="Your progress so far."
       >
-        <span id="date">{{ today }}</span>
+        <button type="button" class="button-primary" @click="router.push('/quiz/setup')">
+          Play a quiz
+        </button>
       </PageHeader>
 
-      <section id="hero">
-        <h2>Big world.<br>Bigger brain energy.</h2>
-        <p class="hero-desc">One quiz. A world of possibilities.</p>
-        <button type="button" class="button-primary" @click="$router.push('/quiz/setup')">Play a quiz &rarr;</button>
-      </section>
-
       <section id="stats">
-        <div class="stat-card">
-          <p class="stat-title">Questions answered</p>
-          <h2>{{isLoading ? '...' : answeredQuestions }}</h2>
-          <p class="stat-desc">Accross all quiz attempts</p>
+        <div id="stat-countries" class="card stat logo-pattern">
+          <p class="stat-value">
+            {{ stats ? `${stats.mastered_countries} / ${stats.total_countries}` : '...' }}
+          </p>
+          <p class="stat-label">Countries found</p>
+          <div class="progress-track">
+            <div class="progress-fill" :style="{ width: `${foundPercent}%` }"></div>
+          </div>
         </div>
-        <div class="stat-card">
-          <p class="stat-title">All-time accuracy</p>
-          <h2>{{ isLoading ? '...' : accuracy }}</h2>
-          <p class="stat-desc">Looking sharp, explorer</p>
+        <div id="stat-completed" class="card stat">
+          <p class="stat-value">{{ stats ? stats.quizzes_completed : '...' }}</p>
+          <p class="stat-label">Quizzes completed</p>
         </div>
-        <div class="stat-card">
-          <p class="stat-title">Quizzes completed</p>
-          <h2>{{ isLoading ? '...' : totalQuizzes }}</h2>
-          <p class="stat-desc">Every round is a step forward</p>
+        <div id="stat-answered" class="card stat">
+          <p class="stat-value">{{ stats ? stats.answered_questions : '...' }}</p>
+          <p class="stat-label">Questions answered</p>
+        </div>
+        <div id="stat-score" class="card stat">
+          <p class="stat-value">{{ stats ? averageScore : '...' }}</p>
+          <p class="stat-label">Average score</p>
         </div>
       </section>
 
-      <section id="history">
-        <div class="history-header">
-          <h2>Your recent expeditions</h2>
-          <span v-if="isLoading">Loading quiz history…</span>
-          <span v-else-if="!errorMessage">
-            Latest {{ quizzes.length }} of {{ totalQuizzes }}
-          </span>
+      <section id="history" class="card">
+        <h2 class="card-title">Your quizzes</h2>
+
+        <p v-if="isLoadingQuizzes" class="text-small">Loading your quizzes...</p>
+        <p v-else-if="quizzes.length === 0" class="text-small">No quiz yet. Play your first one!</p>
+
+        <!-- The table scrolls sideways on small screens instead of breaking the page -->
+        <div v-else class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Continents</th>
+                <th>Questions</th>
+                <th>Score</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="quiz in quizzes" :key="quiz.id">
+                <td>{{ formatDate(quiz.created_at) }}</td>
+                <td>{{ continentsText(quiz) }}</td>
+                <td>{{ quiz.total_questions }}</td>
+                <td>
+                  <span class="pill score-pill" :class="scoreClass(quiz)">{{ quiz.score }}%</span>
+                </td>
+                <td>
+                  <span
+                    class="pill"
+                    :class="quiz.status === 'completed' ? 'is-finished' : 'is-playing'"
+                  >
+                    {{ quiz.status === 'completed' ? 'Finished' : 'In progress' }}
+                  </span>
+                </td>
+                <td class="cell-actions">
+                  <template v-if="quiz.status === 'completed'">
+                    <button
+                      type="button"
+                      class="button-secondary button-small"
+                      @click="router.push(`/quiz/${quiz.id}/recap`)"
+                    >
+                      Results
+                    </button>
+                    <button
+                      type="button"
+                      class="button-primary button-small"
+                      :disabled="replayingQuizId === quiz.id"
+                      @click="replayQuiz(quiz)"
+                    >
+                      {{ replayingQuizId === quiz.id ? 'Starting...' : 'Replay' }}
+                    </button>
+                  </template>
+                  <button
+                    v-else
+                    type="button"
+                    class="button-primary button-small"
+                    @click="continueQuiz(quiz)"
+                  >
+                    Continue
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <p v-if="replayError" role="alert">{{ replayError }}</p>
-        <table>
-          <thead>
-            <tr>
-              <th>WHEN</th>
-              <th>QUIZ SETUP</th>
-              <th>SCORE</th>
-              <th>STATUS</th>
-              <th class="text-right">ACTION</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="isLoading">
-              <td colspan="5">Loading your quiz activity…</td>
-            </tr>
 
-            <tr v-else-if="errorMessage">
-              <td colspan="5">{{ errorMessage }}</td>
-            </tr>
-
-            <tr v-else-if="quizzes.length === 0">
-              <td colspan="5">No quizzes yet. Start your first expedition!</td>
-            </tr>
-
-            <tr v-for="quiz in quizzes" :key="quiz.id">
-              <td class="td-bold">{{ formatDate(quiz.created_at) }}</td>
-              <td class="td-light">
-                {{ quiz.regions?.length ? quiz.regions.join(', ') : 'All regions' }}
-                &middot; {{ quiz.total_questions }} questions
-              </td>
-              <td class="td-bold">
-                <span class="score-badge">{{ quiz.score }}%</span>
-              </td>
-              <td class="td-light">
-                {{ quiz.status === 'completed' ? 'Completed' : 'In progress' }}
-              </td>
-              <td class="text-right">
-                <button 
-                  type="button"
-                  class="button-primary button-small"
-                  :disabled="replayingQuizId === quiz.id"
-                  @click="replayQuiz(quiz)"
-                >
-                  {{ replayingQuizId === quiz.id ? 'Starting...' : 'Replay →' }}
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div v-if="totalPages > 1" id="pagination">
+          <button
+            type="button"
+            class="button-secondary button-small"
+            :disabled="page === 1 || isLoadingQuizzes"
+            @click="goToPage(page - 1)"
+          >
+            Previous
+          </button>
+          <span class="text-small">Page {{ page }} of {{ totalPages }}</span>
+          <button
+            type="button"
+            class="button-secondary button-small"
+            :disabled="page === totalPages || isLoadingQuizzes"
+            @click="goToPage(page + 1)"
+          >
+            Next
+          </button>
+        </div>
       </section>
     </div>
+  </div>
 </template>
 
 <style scoped>
-
-#date {
-  background-color: #ffffff;
-  border-radius: 20px;
-  font-weight: 700;
-  padding: 8px 16px;
-  font-size: 0.85rem;
-  color: #1a1a1a;
-}
-
-#hero {
-  padding: 40px;
-  margin-bottom: 40px;
-  border: 3px solid #1a1a1a;
-  background-color: #f0ebfc;
-  border-radius: 16px;
-}
-
-#hero h2 {
-  font-size: 3.5rem;
-  font-weight: 700;
-  color: #1a1a1a;
-  margin: 0 0 12px 0;
-  line-height: 1.1;
-  letter-spacing: -1px;
-}
-
-.hero-desc {
-  font-size: 1.1rem;
-  color: #333;
-  margin-bottom: 24px;
+#dashboard-page {
+  --logo-pattern-opacity: 0.05;
+  min-height: 100%;
 }
 
 #stats {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 40px;
-}
-
-.stat-card {
-  padding: 24px;
-  border: 3px solid #1a1a1a;
-  border-radius: 16px;
-  background-color: #ffffff;
-  flex: 1;
-}
-
-.stat-title {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #555;
-  margin: 0 0 16px 0;
-}
-
-.stat-card h2 {
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: #1a1a1a;
-  margin: 0 0 8px 0;
-}
-
-.stat-desc {
-  font-size: 0.85rem;
-  color: #777;
-  margin: 0;
-}
-
-#history {
-  padding: 24px;
-  border: 3px solid #1a1a1a;
-  border-radius: 16px;
-  background-color: #ffffff;
-}
-
-.history-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
   margin-bottom: 24px;
 }
 
-.history-header h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  margin: 0;
-  color: #1a1a1a;
+.stat {
+  border: var(--border);
+  box-shadow: var(--shadow);
 }
 
-.history-header span {
-  font-size: 0.9rem;
-  color: #777;
+.stat p {
+  margin: 0;
+}
+
+.stat-value {
+  margin-bottom: 4px;
+  font-size: var(--font-size-h2);
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* Each stat card has its own color */
+#stat-countries {
+  --card-background: var(--primary-base);
+  --logo-pattern-opacity: 0.12;
+}
+
+#stat-countries .stat-value,
+#stat-countries .stat-label {
+  color: var(--primary-contrast);
+}
+
+#stat-completed {
+  --card-background: var(--accent-base);
+}
+
+#stat-answered {
+  --card-background: var(--primary-bg-muted);
+}
+
+#stat-score {
+  --card-background: var(--accent-bg-muted);
+}
+
+.progress-track {
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 8px;
+  background-color: var(--accent-base);
+}
+
+/* Quiz history */
+.table-scroll {
+  overflow-x: auto;
 }
 
 table {
   width: 100%;
+  min-width: 640px;
   border-collapse: collapse;
   text-align: left;
 }
 
 th {
-  font-size: 0.75rem;
+  padding: 0 12px 10px;
+  font-size: var(--font-size-h7);
   font-weight: 700;
-  color: #777;
-  text-transform: uppercase;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #eaeaea;
+  color: var(--color-muted);
+  border-bottom: 1px solid var(--color-line);
 }
 
 td {
-  padding: 16px 0;
-  border-bottom: 1px solid #eaeaea;
+  padding: 12px;
+  border-bottom: 1px solid var(--color-line);
+  white-space: nowrap;
 }
 
 tr:last-child td {
   border-bottom: none;
 }
 
-.td-bold {
-  font-size: 0.95rem;
+.pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 0.8rem;
   font-weight: 700;
-  color: #1a1a1a;
 }
 
-.td-light {
-  font-weight: 500;
-  color: #555;
+.score-pill.is-good {
+  color: var(--color-success-dark);
+  background-color: var(--color-success-light);
 }
 
-.text-right {
-  text-align: right;
+.score-pill.is-average {
+  color: var(--accent-fg);
+  background-color: var(--accent-bg-muted);
 }
 
-.score-badge {
-  background-color: #e6f9e6;
-  color: #2d8a2d;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 0.85rem;
+.score-pill.is-low {
+  color: var(--color-error-dark);
+  background-color: var(--color-error-light);
+}
+
+.score-pill.is-pending {
+  color: var(--color-muted);
+  background-color: var(--color-soft);
+}
+
+.pill.is-finished {
+  color: var(--primary-fg);
+  background-color: var(--primary-bg-subtle);
+}
+
+.pill.is-playing {
+  color: var(--color-ink);
+  background-color: var(--color-soft);
+  border: 1px dashed var(--color-line);
+}
+
+.cell-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+@media (max-width: 768px) {
+  #stats {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 </style>
