@@ -165,7 +165,7 @@ onMounted(async () => {
 
     <div class="d-flex flex-column gap-4">
       <section class="card">
-        <form class="d-flex flex-wrap gap-2" @submit.prevent="fetchCountries(1)">
+        <form class="filters-form d-flex flex-wrap gap-2" @submit.prevent="fetchCountries(1)">
           <input
             v-model="searchQuery"
             type="search"
@@ -189,55 +189,57 @@ onMounted(async () => {
         <p v-if="loading" class="text-small">Loading countries...</p>
         <p v-else-if="countries.length === 0" class="text-small">No countries found.</p>
 
-        <table v-else class="table align-middle mb-0">
-          <thead>
-            <tr>
-              <th><h6>Flag</h6></th>
-              <th><h6>Name</h6></th>
-              <th><h6>ISO2</h6></th>
-              <th><h6>Region</h6></th>
-              <th><h6>Capital</h6></th>
-              <th><h6>Population</h6></th>
-              <th><h6>Actions</h6></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="country in countries" :key="country.id">
-              <td>
-                <img
-                  v-if="country.flag_url_svg"
-                  :src="country.flag_url_svg"
-                  :alt="country.name"
-                  class="flag-thumb"
-                />
-                <span v-else>{{ country.flag_emoji || '-' }}</span>
-              </td>
-              <td class="fw-bold">{{ country.name }}</td>
-              <td>{{ country.iso2 }}</td>
-              <td>{{ country.region || 'N/A' }}</td>
-              <td>{{ country.capitals?.[0]?.name || 'N/A' }}</td>
-              <td>{{ country.population?.toLocaleString() || 'N/A' }}</td>
-              <td>
-                <div class="d-flex gap-2">
-                  <button
-                    type="button"
-                    class="btn-soft clickable"
-                    @click="openEditModal(country)"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-danger clickable"
-                    @click="openDeleteModal(country)"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div v-else class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th><h6>Flag</h6></th>
+                <th><h6>Name</h6></th>
+                <th><h6>ISO2</h6></th>
+                <th><h6>Region</h6></th>
+                <th><h6>Capital</h6></th>
+                <th><h6>Population</h6></th>
+                <th><h6>Actions</h6></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="country in countries" :key="country.id">
+                <td>
+                  <img
+                    v-if="country.flag_url_svg"
+                    :src="country.flag_url_svg"
+                    :alt="country.name"
+                    class="flag-thumb"
+                  />
+                  <span v-else>{{ country.flag_emoji || '-' }}</span>
+                </td>
+                <td class="fw-bold">{{ country.name }}</td>
+                <td>{{ country.iso2 }}</td>
+                <td>{{ country.region || 'N/A' }}</td>
+                <td>{{ country.capitals?.[0]?.name || 'N/A' }}</td>
+                <td>{{ country.population?.toLocaleString() || 'N/A' }}</td>
+                <td>
+                  <div class="d-flex gap-2">
+                    <button
+                      type="button"
+                      class="btn-soft clickable"
+                      @click="openEditModal(country)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-danger clickable"
+                      @click="openDeleteModal(country)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <div
           v-if="meta.totalPages > 1"
@@ -445,5 +447,15 @@ button {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .filters-form {
+    flex-direction: column;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

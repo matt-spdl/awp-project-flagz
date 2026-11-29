@@ -154,7 +154,7 @@ onMounted(() => fetchUsers(1))
 
     <div class="d-flex flex-column gap-4">
       <section class="card">
-        <form class="d-flex flex-wrap gap-2" @submit.prevent="fetchUsers(1)">
+        <form class="filters-form d-flex flex-wrap gap-2" @submit.prevent="fetchUsers(1)">
           <input
             v-model="searchQuery"
             type="search"
@@ -183,46 +183,49 @@ onMounted(() => fetchUsers(1))
         <p v-if="loading" class="text-small">Loading users...</p>
         <p v-else-if="users.length === 0" class="text-small">No users found.</p>
 
-        <table v-else class="table align-middle mb-0">
-          <thead>
-            <tr>
-              <th><h6>Username</h6></th>
-              <th><h6>Display Name</h6></th>
-              <th><h6>Role</h6></th>
-              <th><h6>Created At</h6></th>
-              <th><h6>Last Login</h6></th>
-              <th><h6>Quiz Stats</h6></th>
-              <th><h6>Actions</h6></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="user in users" :key="user.id">
-              <td class="fw-bold">{{ user.username }}</td>
-              <td>{{ user.display_name }}</td>
-              <td>{{ user.role }}</td>
-              <td class="text-small">{{ formatDate(user.created_at) }}</td>
-              <td class="text-small">{{ formatDate(user.last_login_at) }}</td>
-              <td class="text-small">
-                <template v-if="user.stats">
-                  {{ user.stats.quizzes_completed }}/{{ user.stats.quizzes_played }} quizzes · Avg:
-                  {{ user.stats.average_score !== null ? `${user.stats.average_score}%` : '-' }} ·
-                  {{ user.stats.mastered_countries }}/{{ user.stats.total_countries }} countries
-                </template>
-                <span v-else>-</span>
-              </td>
-              <td>
-                <div class="d-flex gap-2">
-                  <button type="button" class="btn-soft clickable" @click="openEdit(user)">
-                    Edit
-                  </button>
-                  <button type="button" class="btn-danger clickable" @click="openDelete(user)">
-                    Delete
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div v-else class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th><h6>Username</h6></th>
+                <th><h6>Display Name</h6></th>
+                <th><h6>Role</h6></th>
+                <th><h6>Created At</h6></th>
+                <th><h6>Last Login</h6></th>
+                <th><h6>Quiz Stats</h6></th>
+                <th><h6>Actions</h6></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="user in users" :key="user.id">
+                <td class="fw-bold">{{ user.username }}</td>
+                <td>{{ user.display_name }}</td>
+                <td>{{ user.role }}</td>
+                <td class="text-small text-nowrap">{{ formatDate(user.created_at) }}</td>
+                <td class="text-small text-nowrap">{{ formatDate(user.last_login_at) }}</td>
+                <td class="text-small text-nowrap">
+                  <template v-if="user.stats">
+                    {{ user.stats.quizzes_completed }}/{{ user.stats.quizzes_played }} quizzes ·
+                    Avg:
+                    {{ user.stats.average_score !== null ? `${user.stats.average_score}%` : '-' }} ·
+                    {{ user.stats.mastered_countries }}/{{ user.stats.total_countries }} countries
+                  </template>
+                  <span v-else>-</span>
+                </td>
+                <td>
+                  <div class="d-flex gap-2">
+                    <button type="button" class="btn-soft clickable" @click="openEdit(user)">
+                      Edit
+                    </button>
+                    <button type="button" class="btn-danger clickable" @click="openDelete(user)">
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <div
           v-if="meta.totalPages > 1"
@@ -388,6 +391,8 @@ button {
 .modal-box {
   width: 100%;
   max-width: 480px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   border: var(--border);
   box-shadow: var(--shadow);
 }
@@ -404,5 +409,15 @@ button {
 .user-stats-box div {
   display: flex;
   flex-direction: column;
+}
+
+@media (max-width: 768px) {
+  .filters-form {
+    flex-direction: column;
+  }
+
+  .user-stats-box {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
