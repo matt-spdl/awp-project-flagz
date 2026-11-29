@@ -187,7 +187,7 @@ const estimatedTime = computed(() => {
         <div class="summary-footer">
           <button
             type="button"
-            class="start-btn clickable"
+            class="button-primary button-full"
             :disabled="isStarting || notEnoughCountries"
             @click="startQuiz"
           >
@@ -288,16 +288,6 @@ const estimatedTime = computed(() => {
 
 .summary-footer .text-error {
   margin: 12px 0 0 0;
-}
-
-.start-btn {
-  width: 100%;
-  padding: 14px 24px;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--primary-contrast);
-  background-color: var(--primary-base);
-  border-radius: 12px;
 }
 
 @media (max-width: 768px) {

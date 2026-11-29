@@ -76,7 +76,7 @@ async function submit() {
             required
           />
         </div>
-        <button type="submit" :disabled="isLoading">
+        <button type="submit" class="button-primary button-full" :disabled="isLoading">
           {{ isLoading ? 'Logging in...' : 'Log in' }}
         </button>
       </form>
@@ -185,37 +185,6 @@ input {
 input:focus {
   outline: 3px solid #c4b5fd;
   outline-offset: 2px;
-}
-
-button[type='submit'] {
-  min-height: 48px;
-  padding: 10px 16px;
-  color: #fff;
-  background: #6c44e4;
-  border: 2px solid #111827;
-  border-radius: 12px;
-  box-shadow: 3px 3px 0 #111827;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-  transition:
-    transform 0.1s ease,
-    box-shadow 0.1s ease;
-}
-
-button[type='submit']:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 #111827;
-}
-
-button[type='submit']:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #111827;
-}
-
-button[type='submit']:disabled {
-  cursor: wait;
-  opacity: 0.65;
 }
 
 p {

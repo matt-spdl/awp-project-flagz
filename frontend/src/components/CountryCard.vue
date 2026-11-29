@@ -26,7 +26,7 @@ defineProps({
         
         <RouterLink
           :to="'/countries/' + country.id"
-          class="explore-btn"
+          class="button-primary button-small"
         >
           Explore
         </RouterLink>
@@ -114,19 +114,4 @@ defineProps({
   color: #7047EB;
 }
 
-.explore-btn {
-  background-color: #7047EB;
-  color: white;
-  border: none;
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.explore-btn:hover {
-  background-color: #6d28d9;
-}
 </style>

@@ -102,7 +102,7 @@ async function deleteAccount(){
             <input type="password" id="current_password" v-model="form.currentPassword"/>
             </div>
 
-            <button type="submit" @submit.prevent="updateProfile">{{ isLoading ? 'Updating...' : 'Update Profile' }}</button>
+            <button type="submit" class="button-primary button-full" @submit.prevent="updateProfile">{{ isLoading ? 'Updating...' : 'Update Profile' }}</button>
         </form>
     </section>
     <section class="profile-delete">
@@ -114,7 +114,7 @@ async function deleteAccount(){
             <input type="password" id="current_password_delete" v-model="form.delete_currentPassword" />
             </div>
         </form>
-        <button type="button" @click="deleteAccount">Delete Account</button>
+        <button type="button" class="button-primary delete-button" @click="deleteAccount">Delete Account</button>
     </section>
   </main>
 </template>
@@ -182,46 +182,16 @@ async function deleteAccount(){
   outline-offset: 2px;
 }
 
-.profile-page button {
-  min-height: 46px;
-  padding: 10px 16px;
-  color: #fff;
-  background: #6c44e4;
-  border: 2px solid #111827;
-  border-radius: 10px;
-  box-shadow: 3px 3px 0 #111827;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-  transition:
-    transform 0.1s ease,
-    box-shadow 0.1s ease;
-}
-
-.profile-page button:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 #111827;
-}
-
-.profile-page button:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #111827;
-}
-
 .profile-delete p {
   margin: -8px 0 20px;
   color: #4b5563;
   line-height: 1.55;
 }
 
-.profile-delete button {
+/* A dangerous action: same button, but red */
+.delete-button {
   margin-top: 16px;
-  color: #fff;
-  background: #dc2626;
-}
-
-.profile-delete button:hover {
-  background: #b91c1c;
+  background-color: var(--danger-base);
 }
 
 @media (max-width: 760px) {

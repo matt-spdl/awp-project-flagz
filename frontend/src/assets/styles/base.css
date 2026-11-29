@@ -136,32 +136,83 @@ h6 {
   color: var(--color-ink);
 }
 
-/* Clickable elements */
+/* Clickable elements (the buttons below get the same raised effect) */
 
-.clickable {
+.clickable,
+.button-primary,
+.button-secondary {
   border: var(--border);
   box-shadow: var(--shadow);
   cursor: pointer;
   transition:
     transform 0.1s ease,
-    box-shadow 0.1s ease;
+    box-shadow 0.1s ease,
+    background-color 0.1s ease;
 }
 
-.clickable:hover:not(:disabled) {
+.clickable:hover:not(:disabled),
+.button-primary:hover:not(:disabled),
+.button-secondary:hover:not(:disabled) {
   transform: translateY(1px);
   box-shadow: 0 2px 0 var(--color-ink);
 }
 
 .clickable:active:not(:disabled),
+.button-primary:active:not(:disabled),
+.button-secondary:active:not(:disabled),
 .clickable.active,
 .clickable.active:hover {
   transform: translateY(3px);
   box-shadow: none;
 }
 
-.clickable:disabled {
+.clickable:disabled,
+.button-primary:disabled,
+.button-secondary:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* Buttons */
+
+.button-primary,
+.button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  border-radius: 12px;
+}
+
+/* For the main action of a page or a card */
+.button-primary {
+  color: var(--primary-contrast);
+  background-color: var(--primary-base);
+}
+
+/* For other actions*/
+.button-secondary {
+  color: var(--color-ink);
+  background-color: var(--color-surface);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background-color: var(--color-soft);
+}
+/* The size can be added to any button */
+.button-small {
+  padding: 8px 16px;
+  font-size: 0.875rem;
+  border-radius: var(--radius-small);
+}
+
+.button-full {
+  width: 100%;
 }
 
 /* Smaller big titles on phones */

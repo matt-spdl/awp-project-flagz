@@ -86,7 +86,7 @@ onMounted(() => {
           />
           <button
             type="submit"
-            class="btn-outline theme-secondary continent-button search-submit-button"
+            class="button-primary button-small"
             :disabled="loading"
           >
           Search
@@ -129,7 +129,7 @@ onMounted(() => {
     <button 
         @click="prevPage" 
         :disabled="currentPage <= 1"
-        class="btn-page">
+        class="button-secondary button-small">
         ← Previous
     </button>
 
@@ -138,7 +138,7 @@ onMounted(() => {
     <button 
         @click="nextPage" 
         :disabled="currentPage >= meta.totalPages"
-        class="btn-page">
+        class="button-secondary button-small">
         Next →
     </button>
   </div>
@@ -184,38 +184,6 @@ onMounted(() => {
   margin-bottom: 20px;
 }
 
-.btn-page {
-  background-color: #ffffff;
-  border: 2px solid #111827;
-  border-radius: 12px;
-  padding: 10px 20px;
-  font-weight: 700;
-  color: #111827;
-  box-shadow: 3px 3px 0px #111827;
-  cursor: pointer;
-  transition: all 0.1s ease;
-}
-
-.btn-page:hover:not(:disabled) {
-  background-color: #f3f4f6;
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0px #111827;
-}
-
-.btn-page:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0px #111827;
-}
-
-.btn-page:disabled {
-  background-color: #e5e7eb;
-  color: #9ca3af;
-  border-color: #9ca3af;
-  box-shadow: none;
-  cursor: not-allowed;
-  transform: none;
-}
-
 .page-info {
   font-weight: 800;
   color: #111827;
@@ -238,17 +206,6 @@ onMounted(() => {
   flex: 1;
   min-width: 0;
   padding: 14px 18px;
-}
-
-.search-bar .search-submit-button {
-  background-color: #6d28d9;
-  color : #ffffff;
-  padding: 7px 14px;
-  font-size: 0.9rem;
-}
-
-.search-bar .search-submit-button:hover:not(:disabled){
-  background-color: #5b21b6;
 }
 
 .continent-filter {
