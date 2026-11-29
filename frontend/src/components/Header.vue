@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref, onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { clearSession, currentUser, isAuthenticated } from '../composables/auth'
@@ -11,12 +11,37 @@ const toast = useToast()
 const isDropdownOpen = ref(false)
 const isMobileMenuOpen = ref(false)
 
+const isAdmin = computed(() => currentUser.value?.role === 'admin')
+const isAdminDropdownOpen = ref(false)
+
+const profileMenuRef = ref(null)
+const adminMenuRef = ref(null)
+const mobileAdminMenuRef = ref(null)
+
 function toggleDropdown() {
   isDropdownOpen.value = !isDropdownOpen.value
 }
 
+function toggleAdminDropdown() {
+  isAdminDropdownOpen.value = !isAdminDropdownOpen.value
+}
+
 function toggleMobileMenu() {
   isMobileMenuOpen.value = !isMobileMenuOpen.value
+}
+
+function closeMenuOnOutsideClick(event) {
+  if(!profileMenuRef.value?.contains(event.target)){
+    isDropdownOpen.value = false
+  }
+
+  const clickedInsideAdmin = 
+    adminMenuRef.value?.contains(event.target) ||
+    mobileAdminMenuRef.value?.contains(event.target)
+
+  if(!clickedInsideAdmin){
+    isAdminDropdownOpen.value = false
+  }
 }
 
 function logout() {
@@ -27,69 +52,62 @@ function logout() {
   router.push('/login')
 }
 
+onMounted(() => {
+  document.addEventListener('click', closeMenuOnOutsideClick)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closeMenuOnOutsideClick)
+})
+
 </script>
 
 <template>
-    <nav class="navbar-custom navbar sticky-top">
-      <RouterLink to="/dashboard" class="logo">
-        <img :src="logo" alt="Flagz" />
-      </RouterLink>
+    <header class="navbar-custom navbar sticky-top">
+      <div class="container navbar-inner">
+        <RouterLink to="/dashboard" class="logo">
+          <img :src="logo" alt="Flagz" />
+        </RouterLink>
 
-      <div class="nav-links desktop-only">
-        <template v-if="isAuthenticated">
-          <RouterLink to="/dashboard">Dashboard</RouterLink>
-          <RouterLink to="/quiz/setup">Play</RouterLink>
-          <RouterLink to="/explore">Countries</RouterLink>
-        </template>
-      </div>
-
-      <div class="user desktop-only">
-        <template v-if="isAuthenticated">
-          <div class="user-menu-container">
-            <div class="user-trigger" @click="toggleDropdown">
-              <div class="user-card">
-                <div class="user-initial avatar">
-                  {{ currentUser?.display_name?.charAt(0).toUpperCase() || '' }}
-                </div>
-              </div>
-              <div class="user-info">
-                <span v-if="currentUser">
-                  {{ currentUser?.display_name || currentUser?.username }}
-                </span>
-              </div>
-            </div>
-
-            <div v-if="isDropdownOpen" class="dropdown-menu-custom">
-              <RouterLink to="/settings" class="dropdown-item" @click="isDropdownOpen = false">Settings</RouterLink>
-              <button type="button" class="dropdown-item logout-btn" @click="logout">Logout</button>
-            </div>
-          </div>
-        </template>
-        <template v-else>
-          <RouterLink to="/login">Log in</RouterLink>
-          <RouterLink to="/register">Register</RouterLink>
-        </template>
-      </div>
-
-      
-      <button class="mobile-toggler mobile-only" @click="toggleMobileMenu" aria-label="Toggle navigation">
-        <span class="hamburger-icon">☰</span>
-      </button>
-
-      
-      <div class="mobile-menu mobile-only" v-if="isMobileMenuOpen">
-        <div class="nav-links">
+        <nav class="nav-links desktop-only">
           <template v-if="isAuthenticated">
-            <RouterLink to="/dashboard" @click="isMobileMenuOpen = false">Dashboard</RouterLink>
-            <RouterLink to="/quiz/setup" @click="isMobileMenuOpen = false">Play</RouterLink>
-            <RouterLink to="/explore" @click="isMobileMenuOpen = false">Countries</RouterLink>
+            <RouterLink to="/dashboard">Dashboard</RouterLink>
+            <RouterLink to="/quiz/setup">Play</RouterLink>
+            <RouterLink to="/explore">Countries</RouterLink>
+            <div v-if="isAdmin" class="user-menu-container" ref="adminMenuRef">
+              <button
+                type="button"
+                class="admin-trigger"
+                @click="toggleAdminDropdown"
+              >
+                Admin Panel ▾
+              </button>
+
+              <div v-if="isAdminDropdownOpen" class="dropdown-menu-custom">
+                <RouterLink
+                  to="/admin/users"
+                  class="dropdown-item"
+                  @click="isAdminDropdownOpen = false"
+                >
+                  Admin members
+                </RouterLink>
+
+                <RouterLink
+                  to="/admin/countries"
+                  class="dropdown-item"
+                  @click="isAdminDropdownOpen = false"
+                >
+                  Admin countries
+                </RouterLink>
+              </div>
+            </div>
           </template>
-        </div>
+        </nav>
 
-        <div class="user">
+        <div class="user desktop-only">
           <template v-if="isAuthenticated">
-            <div class="mobile-profile-panel">
-              <div class="user-trigger">
+            <div class="user-menu-container" ref="profileMenuRef">
+              <div class="user-trigger" @click="toggleDropdown">
                 <div class="user-card">
                   <div class="user-initial avatar">
                     {{ currentUser?.display_name?.charAt(0).toUpperCase() || '' }}
@@ -102,33 +120,114 @@ function logout() {
                 </div>
               </div>
 
-              <div class="mobile-profile-actions">
-                <RouterLink to="/settings" class="dropdown-item" @click="isMobileMenuOpen = false">Settings</RouterLink>
+              <div v-if="isDropdownOpen" class="dropdown-menu-custom">
+                <RouterLink to="/settings" class="dropdown-item" @click="isDropdownOpen = false">Settings</RouterLink>
                 <button type="button" class="dropdown-item logout-btn" @click="logout">Logout</button>
               </div>
             </div>
           </template>
           <template v-else>
-            <RouterLink to="/login" @click="isMobileMenuOpen = false">Log in</RouterLink>
-            <RouterLink to="/register" @click="isMobileMenuOpen = false">Register</RouterLink>
+            <RouterLink to="/login">Log in</RouterLink>
+            <RouterLink to="/register">Register</RouterLink>
           </template>
         </div>
+
+        
+        <button class="mobile-toggler mobile-only" @click="toggleMobileMenu" aria-label="Toggle navigation">
+          <span class="hamburger-icon">☰</span>
+        </button>
+
+        
+        <div class="mobile-menu mobile-only" v-if="isMobileMenuOpen">
+          <nav class="nav-links">
+            <template v-if="isAuthenticated">
+              <RouterLink to="/dashboard" @click="isMobileMenuOpen = false">Dashboard</RouterLink>
+              <RouterLink to="/quiz/setup" @click="isMobileMenuOpen = false">Play</RouterLink>
+              <RouterLink to="/explore" @click="isMobileMenuOpen = false">Countries</RouterLink>
+              <div v-if="isAdmin" class="mobile-admin-menu" ref="mobileAdminMenuRef">
+                <button
+                  type="button"
+                  class="admin-trigger mobile-admin-trigger"
+                  :aria-expanded="isAdminDropdownOpen"
+                  @click="toggleAdminDropdown"
+                >
+                  Admin Panel ▾
+                </button>
+
+                <div v-if="isAdminDropdownOpen" class="mobile-profile-actions">
+                  <RouterLink
+                    to="/admin/users"
+                    class="dropdown-item"
+                    @click="isAdminDropdownOpen = false; isMobileMenuOpen = false"
+                  >
+                    Admin members
+                  </RouterLink>
+
+                  <RouterLink
+                    to="/admin/countries"
+                    class="dropdown-item"
+                    @click="isAdminDropdownOpen = false; isMobileMenuOpen = false"
+                  >
+                    Admin countries 
+                  </RouterLink>
+                </div>
+              </div>
+            </template>
+          </nav>
+
+          <div class="user">
+            <template v-if="isAuthenticated">
+              <div class="mobile-profile-panel">
+                <div class="user-trigger">
+                  <div class="user-card">
+                    <div class="user-initial avatar">
+                      {{ currentUser?.display_name?.charAt(0).toUpperCase() || '' }}
+                    </div>
+                  </div>
+                  <div class="user-info">
+                    <span v-if="currentUser">
+                      {{ currentUser?.display_name || currentUser?.username }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="mobile-profile-actions">
+                  <RouterLink to="/settings" class="dropdown-item" @click="isMobileMenuOpen = false">Settings</RouterLink>
+                  <button type="button" class="dropdown-item logout-btn" @click="logout">Logout</button>
+                </div>
+              </div>
+            </template>
+            <template v-else>
+              <RouterLink to="/login" @click="isMobileMenuOpen = false">Log in</RouterLink>
+              <RouterLink to="/register" @click="isMobileMenuOpen = false">Register</RouterLink>
+            </template>
+          </div>
+        </div>
       </div>
-    </nav>
+    </header>
 </template>
 
 <style scoped>
 
 .navbar-custom {
+  display: block;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.navbar-inner {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  max-width: none;
-  box-sizing: border-box;
-  padding-right: 24px;
-  padding-left: 24px;
+  max-width: 1200px;
   margin: 0 auto;
+  padding: 0 24px;
+  box-sizing: border-box;
 }
 
 .logo {
@@ -191,6 +290,28 @@ function logout() {
 
 .user-trigger:hover {
   background-color: #f3f0ea;
+}
+
+.admin-trigger {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #555;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.admin-trigger:hover{
+  background-color: #ede9fe;
+  color: #6d28d9;
+}
+
+.admin-trigger:focus-visible{
+  outline: 2px solid #6d28d9;
+  outline-offset: 2px;
 }
 
 .avatar {
@@ -348,6 +469,20 @@ function logout() {
   .mobile-profile-actions .logout-btn:hover {
     color: #ff1f1f;
     background: transparent;
+  }
+
+  .mobile-admin-menu {
+    width: 100%;
+  }
+  
+  .mobile-admin-trigger {
+    width: 100%;
+    text-align: left;
+  }
+
+  .mobile-admin-menu .mobile-profile-actions {
+    padding-left: 16px;
+    gap: 4px;
   }
 }
 </style>
