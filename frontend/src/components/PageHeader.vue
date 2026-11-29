@@ -29,4 +29,8 @@ defineProps({
   gap: 24px;
   margin-bottom: 32px;
 }
+
+.page-header h1 {
+  margin: 8px 0;
+}
 </style>
