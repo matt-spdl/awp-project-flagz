@@ -136,7 +136,6 @@ onMounted(async () =>{
 
 .back-link{
     display: inline-block;
-    margin-bottom: 24px;
     color: #6d28d9;
     font-weight: 700;
     text-decoration: none;
@@ -184,7 +183,6 @@ onMounted(async () =>{
 }
 
 .field-guide {
-    margin-top: 28px;
     padding: 20px;
     background: #ffffff;
     border: 2px solid #111827;
@@ -219,7 +217,6 @@ onMounted(async () =>{
 }
 
 .country-story{
-    margin-top: 24px;
     padding: 20px;
     background: #ffedd5;
     border: 2px solid #111827;
@@ -251,7 +248,6 @@ onMounted(async () =>{
 }
 
 .location-panel{
-  margin-top: 24px;
   padding: 20px;
   background: #ffffff;
   border: 2px solid #111827;
@@ -285,6 +281,58 @@ onMounted(async () =>{
     border: 0;
     border-radius: 10px;
     margin: 12px 0;
+}
+
+@media (max-width: 768px) {
+  .country-detail-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "back"
+      "heading"
+      "location"
+      "guide"
+      "story";
+    gap: 20px;
+    padding: 24px 16px;
+  }
+
+  .country-heading {
+    gap: 12px;
+  }
+
+  .country-heading > div {
+    min-width: 0;
+  }
+
+  .country-flag {
+    width: 96px;
+    height: 64px;
+    flex: 0 0 96px;
+  }
+
+  .country-heading h1 {
+    font-size: clamp(1.5rem, 7vw, 2rem);
+    overflow-wrap: anywhere;
+  }
+
+  .field-guide {
+    padding: 16px;
+  }
+
+  .field-guide p {
+    grid-template-columns: minmax(82px, 100px) minmax(0, 1fr);
+    gap: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .location-panel,
+  .country-story {
+    padding: 16px;
+  }
+
+  .country-map {
+    height: clamp(220px, 65vw, 320px);
+  }
 }
 
 </style>
