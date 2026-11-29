@@ -17,7 +17,7 @@ const form = reactive({
   username: currentUser.value?.username || '',
   display_name: currentUser.value?.display_name || '',
   password: '',
-  confirmPassword: '',
+  currentPassword: '',
   delete_currentPassword: '',
 })
 
@@ -33,23 +33,25 @@ async function updateProfile(){
     if (form.username !== currentUser.value?.username) {
     body.username = form.username
     }
-    if (form.email && form.email !== currentUser.value?.email) {
-    body.email = form.email
-    }
     if (form.password) {
     body.password = form.password
     body.current_password = form.currentPassword
     }
+    if (Object.keys(body).length === 0){
+      errorMessage.value = 'No changes to save.'
+      isLoading.value = false
+      return
+    }
     try{
-        const updatedProfile = await request(`/users/${currentUser.value?.id}`, {
+        const result = await request(`/users/${currentUser.value?.id}`, {
             method:'PATCH',
             body,
         })
+        
+        const updatedProfile = result.data
         currentUser.value.display_name = updatedProfile.display_name
-        currentUser.value.username = updatedProfile.username 
-        currentUser.value.email = updatedProfile.email
-        currentUser.value.password = updatedProfile.password
-        currentUser.value.confirmPassword = updatedProfile.confirmPassword
+        currentUser.value.username = updatedProfile.username
+        localStorage.setItem('awp_auth_user', JSON.stringify(currentUser.value))
 
         toast.success('Profile updated successfully.')
     } catch(error){
@@ -102,7 +104,7 @@ async function deleteAccount(){
             <input type="password" id="current_password" v-model="form.currentPassword"/>
             </div>
 
-            <button type="submit" class="button-primary button-full" @submit.prevent="updateProfile">{{ isLoading ? 'Updating...' : 'Update Profile' }}</button>
+            <button type="submit" class="button-primary button-full">{{ isLoading ? 'Updating...' : 'Update Profile' }}</button>
         </form>
     </section>
     <section class="profile-delete">
