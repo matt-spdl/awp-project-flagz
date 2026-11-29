@@ -56,7 +56,7 @@ The code is split by module (`auth`, `users`, `countries`, `quizzes`). Each modu
 
 ### Swagger docs
 
-Once the backend is running, the docs are at **http://localhost:3000/api-docs**. They are written in `backend/openapi.yaml`, and the JSON version is at `/openapi.json`.
+Once the backend is running, the docs are at **http://localhost:3000/api-docs**. They are written in `backend/openapi.yaml`.
 
 To try the protected routes, log in with `/api/auth/login`, copy the token and paste it in the **Authorize** button.
 
