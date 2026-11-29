@@ -1,21 +1,41 @@
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { request } from '../utils/request.js'
 import CountryCard from '../components/CountryCard.vue'
 import PageHeader from '../components/PageHeader.vue'
+import OptionGroup from '../components/OptionGroup.vue'
 
 const countries = ref([])
-const totalCountries = ref(0)
+const totalCountries = computed(() => countries.value.length)
 const currentPage = ref(1)
 const loading = ref(true)
 const LIMIT = 8
 const searchQuery = ref('')
-const appliedSearchQuery =ref('')
-const continents = ['Africa', 'Asia', 'Europe', 'North America', 'Oceania', 'South America']
+const continents = ref([])
+const continentOptions = computed(() => [
+  { value: '', label: 'All' },
+  ...continents.value.map(continent => ({
+    value: continent.name,
+    label: continent.name,
+    count: continent.country_count,
+  })),
+])
 const selectedContinent = ref('')
+watch([selectedContinent, searchQuery], () => {
+  currentPage.value = 1
+})
+
+const masteredCount = computed(() => 
+  countries.value.filter(country => country.mastered).length)
+
+const progressPercent = computed(() =>
+  totalCountries.value
+  ? Math.round((masteredCount.value / totalCountries.value) * 100)
+  : 0,
+)
 
 const filteredCountries = computed(() => {
-  const query = appliedSearchQuery.value.toLowerCase()
+  const query = searchQuery.value.trim().toLowerCase()
 
   return countries.value.filter(country => {
     const matchesSearch = 
@@ -44,17 +64,11 @@ async function fetchCountries() {
   try{
     const result = await request('/countries/all')
     countries.value = result.data
-    totalCountries.value = result.data.length
   } catch(error){
     console.error('Error loading countries: ',error)
   }finally{
     loading.value = false
   }
-}
-
-function searchCountries() {
-  appliedSearchQuery.value = searchQuery.value.trim().toLowerCase()
-  currentPage.value = 1
 }
 
 function nextPage() {
@@ -68,8 +82,18 @@ function prevPage() {
   }
 }
 
+async function fetchContinents() {
+  try {
+    const result = await request('/countries/geography')
+    continents.value = result.data.continents
+  } catch (error) {
+    console.error('Error loading continents:', error)
+  }
+}
+
 onMounted(() => {
   fetchCountries()
+  fetchContinents()
 })
 </script>
 
@@ -79,45 +103,40 @@ onMounted(() => {
         title="A whole world to get to know."
         subtitle="Find a flag, meet a country, collect knowledge!"
       >
-        <div class="discoveries-card">
+      </PageHeader>
+      <section class="card explore-controls">
+        <div class="discoveries-progress">
           <div class="discovery-info">
             <span class="discovery-label">YOUR DISCOVERIES</span>
-            <span class="discovery-score">/{{ totalCountries }}</span>
+            <span class="discovery-score">
+              {{ masteredCount }} / {{ totalCountries }}
+            </span>
+          </div>
+          <div
+            class="progress-track"
+            role="progressbar"
+            :aria-valuenow="masteredCount"
+            aria-valuemin="0"
+            :aria-valuemax="totalCountries"
+            :aria-label="`${masteredCount} countries discovered out of ${totalCountries}`"
+          >
+            <div
+              class="progress-fill"
+              :style="{ width: `${progressPercent}%` }"
+            ></div>
           </div>
         </div>
-      </PageHeader>
-      <form class="search-bar" @submit.prevent="searchCountries">
-          <input
-            v-model="searchQuery"
-            type="search"
-            class="form-control"
-            placeholder="Search countries..."
-          />
-          <button
-            type="submit"
-            class="button-primary button-small"
-            :disabled="loading"
-          >
-          Search
-          </button>
-      </form>
-      <div class="continent-filter">
-        <button
-          type="button"
-          class="btn-outline theme-secondary continent-button"
-          :class="{ 'is-active': !selectedContinent }"
-          @click="selectedContinent = ''; searchCountries()">
-          All
-        </button>
-        <button
-          v-for="continent in continents"
-          :key="continent"
-          class="btn-outline theme-secondary continent-button"
-          :class="{ 'is-active': selectedContinent === continent }"
-          @click="selectedContinent = continent; searchCountries()">
-        {{ continent }}
-        </button>
-      </div>
+        <input
+          v-model="searchQuery"
+          type="search"
+          class="explore-search-input"
+          placeholder="Search by country name, official name or ISO2 code..."
+        />
+        <OptionGroup
+          v-model="selectedContinent"
+          :options="continentOptions"
+        />
+      </section>
       <div v-if="loading" class="loading">
           Loading countries list...
       </div>
@@ -155,27 +174,47 @@ onMounted(() => {
 
 <style scoped>
 
-.discoveries-card {
-  background-color: #d9f99d; 
-  border: 2px solid #111827;
-  border-radius: 16px;
-  padding: 14px 20px;
-  box-shadow: 3px 3px 0px #111827;
-  min-width: 160px;
+.explore-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.discovery-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
 }
 
 .discovery-label {
   font-size: 0.7rem;
   font-weight: 700;
   color: #111827;
-  display: block;
-  margin-bottom: 2px;
 }
 
 .discovery-score {
   font-size: 1.4rem;
   font-weight: 800;
   color: #111827;
+}
+
+.progress-track {
+  width: 100%;
+  height: 10px;
+  margin-top: 8px;
+  overflow: hidden;
+  border: 2px solid #111827;
+  border-radius: 999px;
+  background-color: #ffffff;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background-color: #7047eb;
+  transition: width 0.3s ease;
 }
 
 .countries-grid {
@@ -199,55 +238,21 @@ onMounted(() => {
   font-size: 1rem;
 }
 
-.search-bar {
-  border : 2px solid #111827;
-  border-radius : 12px;
-  box-shadow : 3px 3px 0px #111827;
-  outline : #c4b5fd;
-  margin-bottom : 24px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-}
-
-.search-bar .form-control {
-  flex: 1;
+.explore-search-input {
+  width: 100%;
   min-width: 0;
-  padding: 14px 18px;
-}
-
-.continent-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 28px;
-}
-
-.continent-button {
-  border: 2px solid #111827;
-  border-radius: 12px;
-  padding: 10px 16px;
-  background-color: #ffffff;
-  color: #111827;
+  padding: 12px 16px;
+  border: var(--border);
+  border-radius: var(--radius-small);
   font: inherit;
-  font-weight: 700;
-  box-shadow: 3px 3px 0 #111827;
-  cursor: pointer;
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  color: var(--color-ink);
+  background-color: var(--color-surface);
+  box-sizing: border-box;
 }
 
-.continent-button:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 #111827;
-}
-
-.continent-button:focus-visible {
+.explore-search-input:focus {
   outline: 3px solid #c4b5fd;
   outline-offset: 2px;
 }
 
-.continent-button.is-active {
-  background-color: #d9f99d;
-}
 </style>
