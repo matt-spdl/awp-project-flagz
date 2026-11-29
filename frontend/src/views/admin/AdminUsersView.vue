@@ -158,24 +158,26 @@ onMounted(() => fetchUsers(1))
           <input
             v-model="searchQuery"
             type="search"
-            class="flex-grow-1"
+            class="form-control flex-grow-1"
             placeholder="Search by username or display name..."
           />
 
-          <select v-model="selectedRole" @change="fetchUsers(1)">
+          <select v-model="selectedRole" class="form-select w-auto" @change="fetchUsers(1)">
             <option value="">All roles</option>
             <option value="user">user</option>
             <option value="admin">admin</option>
           </select>
 
-          <select v-model="selectedLastLogin" @change="fetchUsers(1)">
+          <select v-model="selectedLastLogin" class="form-select w-auto" @change="fetchUsers(1)">
             <option value="">All connections</option>
             <option value="logged_in">Already logged in</option>
             <option value="never">Never logged in</option>
           </select>
 
-          <button type="submit" class="btn-primary clickable">Search</button>
-          <button type="button" class="btn-soft clickable" @click="resetFilters">Reset</button>
+          <button type="submit" class="button-primary button-small">Search</button>
+          <button type="button" class="button-secondary button-small" @click="resetFilters">
+            Reset
+          </button>
         </form>
       </section>
 
@@ -214,10 +216,18 @@ onMounted(() => fetchUsers(1))
                 </td>
                 <td>
                   <div class="d-flex gap-2">
-                    <button type="button" class="btn-soft clickable" @click="openEdit(user)">
+                    <button
+                      type="button"
+                      class="button-secondary button-small"
+                      @click="openEdit(user)"
+                    >
                       Edit
                     </button>
-                    <button type="button" class="btn-danger clickable" @click="openDelete(user)">
+                    <button
+                      type="button"
+                      class="button-secondary button-small btn-danger"
+                      @click="openDelete(user)"
+                    >
                       Delete
                     </button>
                   </div>
@@ -233,7 +243,7 @@ onMounted(() => fetchUsers(1))
         >
           <button
             type="button"
-            class="btn-soft clickable"
+            class="button-secondary button-small"
             :disabled="currentPage <= 1"
             @click="fetchUsers(currentPage - 1)"
           >
@@ -242,7 +252,7 @@ onMounted(() => fetchUsers(1))
           <span class="fw-bold">Page {{ currentPage }} / {{ meta.totalPages }}</span>
           <button
             type="button"
-            class="btn-soft clickable"
+            class="button-secondary button-small"
             :disabled="currentPage >= meta.totalPages"
             @click="fetchUsers(currentPage + 1)"
           >
@@ -290,25 +300,41 @@ onMounted(() => fetchUsers(1))
         <form class="d-flex flex-column gap-3" @submit.prevent="updateUser">
           <div class="d-flex flex-column gap-1">
             <label for="username" class="fw-bold">Username</label>
-            <input id="username" v-model="editForm.username" type="text" required />
+            <input
+              id="username"
+              v-model="editForm.username"
+              type="text"
+              class="form-control"
+              required
+            />
           </div>
 
           <div class="d-flex flex-column gap-1">
             <label for="display_name" class="fw-bold">Display Name</label>
-            <input id="display_name" v-model="editForm.display_name" type="text" required />
+            <input
+              id="display_name"
+              v-model="editForm.display_name"
+              type="text"
+              class="form-control"
+              required
+            />
           </div>
 
           <div class="d-flex flex-column gap-1">
             <label for="role" class="fw-bold">Role</label>
-            <select id="role" v-model="editForm.role">
+            <select id="role" v-model="editForm.role" class="form-select">
               <option value="user">user</option>
               <option value="admin">admin</option>
             </select>
           </div>
 
           <div class="d-flex gap-2">
-            <button type="submit" class="btn-primary clickable">Save</button>
-            <button type="button" class="btn-soft clickable" @click="selectedUser = null">
+            <button type="submit" class="button-primary button-small">Save</button>
+            <button
+              type="button"
+              class="button-secondary button-small"
+              @click="selectedUser = null"
+            >
               Cancel
             </button>
           </div>
@@ -325,12 +351,24 @@ onMounted(() => fetchUsers(1))
         <form class="d-flex flex-column gap-3" @submit.prevent="deleteUser">
           <div class="d-flex flex-column gap-1">
             <label for="admin_password" class="fw-bold">Your password</label>
-            <input id="admin_password" v-model="adminPassword" type="password" required />
+            <input
+              id="admin_password"
+              v-model="adminPassword"
+              type="password"
+              class="form-control"
+              required
+            />
           </div>
 
           <div class="d-flex gap-2">
-            <button type="submit" class="btn-danger clickable">Confirm delete</button>
-            <button type="button" class="btn-soft clickable" @click="userToDelete = null">
+            <button type="submit" class="button-secondary button-small btn-danger">
+              Confirm delete
+            </button>
+            <button
+              type="button"
+              class="button-secondary button-small"
+              @click="userToDelete = null"
+            >
               Cancel
             </button>
           </div>
@@ -348,28 +386,10 @@ onMounted(() => fetchUsers(1))
   box-shadow: var(--shadow);
 }
 
-input,
-select,
-button {
-  padding: 8px 14px;
+.form-control,
+.form-select {
   border: var(--border);
   border-radius: var(--radius-small);
-  font: inherit;
-  background-color: var(--color-surface);
-  color: var(--color-ink);
-}
-
-button {
-  font-weight: 700;
-}
-
-.btn-primary {
-  background-color: var(--primary-base);
-  color: var(--primary-contrast);
-}
-
-.btn-soft {
-  background-color: var(--color-soft);
 }
 
 .btn-danger {
@@ -414,6 +434,10 @@ button {
 @media (max-width: 768px) {
   .filters-form {
     flex-direction: column;
+  }
+
+  .filters-form .form-select {
+    width: 100% !important;
   }
 
   .user-stats-box {
