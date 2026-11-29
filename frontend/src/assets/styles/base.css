@@ -3,19 +3,6 @@
   --color-text: hsl(0, 0%, 30%);
   --color-muted: hsl(0, 0%, 50%);
 
-  /*
-    We should use directly the bootstrap colors :
-      --primary-base (#6c44e4)      
-      --primary-fg (#5833c4, purple text)
-      --primary-bg-muted (#ddd2f7)  
-      --primary-bg-subtle (#f0ebfc)
-      --primary-contrast (#ffffff, text on purple)
-      --accent-base (#c4f042)       
-      --accent-bg-muted (#e8f5b8)
-      --accent-contrast (#1b2400, text on lime)
-      --danger-fg (red text)
-  */
-
   --color-page: #f7f7f5; /* body background */
   --color-surface: #ffffff; /* card background */
   --color-soft: #f8f5ef; /* options that are not selected */
@@ -23,7 +10,7 @@
 
   --color-success: #22c55e;
   --color-success-light: #dcfce7;
-  --color-success-dark: #15803d; /* text, readable on a light background */
+  --color-success-dark: #15803d;
   --color-error: #ef4444;
   --color-error-light: #fee2e2;
   --color-error-dark: #b91c1c;
@@ -123,11 +110,6 @@ h6 {
 }
 
 /* Cards */
-
-/*
-  To change the color of a card change --card-background :
-    #summary { --card-background: var(--primary-bg-subtle); }
-*/
 .card {
   display: block;
   flex-direction: row;
@@ -144,7 +126,7 @@ h6 {
   color: var(--color-ink);
 }
 
-/* Clickable elements (the buttons below get the same raised effect) */
+/* Clickable elements */
 
 .clickable,
 .button-primary,
