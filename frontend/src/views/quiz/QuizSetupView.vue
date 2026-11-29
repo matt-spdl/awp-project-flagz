@@ -1,57 +1,105 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useToast } from 'vue-toastification'
 import { request } from '../../utils/request.js'
 
 const router = useRouter()
+const toast = useToast()
 
-const selectedRegions = ref([])
+const continents = ref([])
+const isLoadingContinents = ref(true)
+
+const selectedContinents = ref([])
 const questions = ref(10)
-const isStarting = ref(false)
-const errorMessage = ref('')
 
-const regions = ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania']
+// true = the countries the user has not found yet come first
+const focusUndiscovered = ref(true)
+const isStarting = ref(false)
+
+async function loadContinents() {
+  try {
+    const { data } = await request('/countries/geography')
+    continents.value = data.continents
+  } catch (error) {
+    toast.error(`Could not load the continents: ${error.message}`)
+  } finally {
+    isLoadingContinents.value = false
+  }
+}
+
+onMounted(loadContinents)
+
+function toggleContinent(continentName) {
+  if (selectedContinents.value.includes(continentName)) {
+    selectedContinents.value = selectedContinents.value.filter((name) => name !== continentName)
+  } else {
+    selectedContinents.value.push(continentName)
+  }
+}
+
+// Number of countries the questions will be taken from.
+// A few countries are in two continents (Russia, Turkey...), so it can be slightly too high
+// when Europe and Asia are both included.
+const poolSize = computed(() => {
+  let total = 0
+
+  for (const continent of continents.value) {
+    const isIncluded =
+      selectedContinents.value.length === 0 || selectedContinents.value.includes(continent.name)
+
+    if (isIncluded) {
+      total += continent.country_count
+    }
+  }
+
+  return total
+})
+
+const poolText = computed(() => {
+  if (isLoadingContinents.value) return '…'
+  // The continents could not be loaded: we don't know the number of countries
+  if (continents.value.length === 0) return '—'
+  return poolSize.value
+})
+
+// The API refuses a quiz with more questions than countries, so we warn the user before
+const notEnoughCountries = computed(() => {
+  return continents.value.length > 0 && poolSize.value < questions.value
+})
 
 async function startQuiz() {
-  if(isStarting.value) return
+  if (isStarting.value || notEnoughCountries.value) return
 
   isStarting.value = true
-  errorMessage.value = ''
+
+  // No continent selected means the whole world: we just don't send the field
+  const body = {
+    question_count: questions.value,
+    focus_undiscovered: focusUndiscovered.value,
+  }
+  if (selectedContinents.value.length > 0) {
+    body.continents = selectedContinents.value
+  }
 
   try {
-    const { data } = await request('/quizzes', {
-      method: 'POST',
-      body: {
-        question_count: questions.value,
-        ...(selectedRegions.value.length > 0 
-          ? { regions: selectedRegions.value }
-          : {}),
-      },
-    })
-
+    const { data } = await request('/quizzes', { method: 'POST', body })
     router.push(`/quiz/${data.id}/question/1`)
   } catch (error) {
-    errorMessage.value = error.message
+    toast.error(error.message)
   } finally {
     isStarting.value = false
   }
 }
 
-function toggleRegion(region) {
-  if (selectedRegions.value.includes(region)) {
-    selectedRegions.value = selectedRegions.value.filter((r) => r !== region)
-  } else {
-    selectedRegions.value.push(region)
-  }
-}
-
 const destinationText = computed(() => {
-  return selectedRegions.value.length === 0 ? 'All regions' : selectedRegions.value.join(', ')
+  if (selectedContinents.value.length === 0) return 'Whole world'
+  return selectedContinents.value.join(', ')
 })
 
 const estimatedTime = computed(() => {
   const minutes = Math.max(1, Math.round(questions.value * 0.3))
-  return `About ${minutes} minute${minutes > 1 ? 's' : ''}`
+  return `About ${minutes} min`
 })
 </script>
 
@@ -59,134 +107,133 @@ const estimatedTime = computed(() => {
   <div id="quiz-setup">
     <div id="quiz-setup-content">
       <section id="header">
-        <div>
-          <p id="title-one">FLAG QUIZ / SETUP</p>
-          <h1>Your world. Your rules.</h1>
-          <p id="subtitle">See a flag. Name the country. Make the adventure your own.</p>
-        </div>
+        <h1>New quiz</h1>
+        <p id="subtitle">Guess the country from its flag.</p>
       </section>
 
       <div id="setup-layout">
         <div id="steps-column">
-          <section id="regions" class="step-card">
+          <section id="continents" class="step-card">
             <div class="step-header">
               <span class="step-badge badge-orange">01</span>
-              <h2>Where are we going?</h2>
-              <span class="optional-tag">OPTIONAL</span>
-            </div>
-            <p class="step-subtitle">
-              No region selected? We'll explore the whole world. Or pick one or more below.
-            </p>
-
-            <div class="all-regions-row">
-              <button
-                type="button"
-                class="region-btn"
-                :class="{ active: selectedRegions.length === 0 }"
-                @click="selectedRegions = []"
-              >
-                ✓ All regions &middot; Default 
-              </button>
+              <h2>Continents</h2>
             </div>
 
-            <div id="region-selection">
-              <button
-                v-for="region in regions"
-                :key="region"
-                type="button"
-                class="region-btn"
-                :class="{ active: selectedRegions.includes(region) }"
-                @click="toggleRegion(region)"
-              >
-                {{ selectedRegions.includes(region) ? '✓' : '+' }} {{ region }}
-              </button>
-            </div>
+            <p v-if="isLoadingContinents" class="step-note">Loading…</p>
+
+            <template v-else>
+              <div class="all-continents-row">
+                <button
+                  type="button"
+                  class="continent-btn"
+                  :class="{ active: selectedContinents.length === 0 }"
+                  @click="selectedContinents = []"
+                >
+                  Whole world
+                </button>
+              </div>
+
+              <div id="continent-selection">
+                <button
+                  v-for="continent in continents"
+                  :key="continent.name"
+                  type="button"
+                  class="continent-btn"
+                  :class="{ active: selectedContinents.includes(continent.name) }"
+                  @click="toggleContinent(continent.name)"
+                >
+                  {{ continent.name }}
+                  <span class="country-count">{{ continent.country_count }}</span>
+                </button>
+              </div>
+            </template>
           </section>
 
           <section id="questions" class="step-card">
             <div class="step-header">
               <span class="step-badge badge-blue">02</span>
-              <h2>How far will you go?</h2>
-              <span class="optional-tag">OPTIONAL</span>
+              <h2>Number of questions</h2>
             </div>
 
             <div id="question-selection">
               <button
+                v-for="count in [5, 10, 20, 30]"
+                :key="count"
                 type="button"
                 class="question-btn"
-                :class="{ active: questions === 5 }"
-                @click="questions = 5"
+                :class="{ active: questions === count }"
+                @click="questions = count"
               >
-                5
-              </button>
-              <button
-                type="button"
-                class="question-btn"
-                :class="{ active: questions === 10 }"
-                @click="questions = 10"
-              >
-                10 <span class="default-tag">DEFAULT</span>
-              </button>
-              <button
-                type="button"
-                class="question-btn"
-                :class="{ active: questions === 20 }"
-                @click="questions = 20"
-              >
-                20
-              </button>
-              <button
-                type="button"
-                class="question-btn"
-                :class="{ active: questions === 30 }"
-                @click="questions = 30"
-              >
-                30
+                {{ count }}
               </button>
             </div>
-            <p class="step-note">Skip this step for a quick 10-question adventure.</p>
+          </section>
+
+          <section id="mode" class="step-card">
+            <div class="step-header">
+              <span class="step-badge badge-green">03</span>
+              <h2>Countries</h2>
+            </div>
+
+            <div id="mode-selection">
+              <button
+                type="button"
+                class="mode-btn"
+                :class="{ active: focusUndiscovered }"
+                @click="focusUndiscovered = true"
+              >
+                <span class="mode-title">New countries first</span>
+                <span class="mode-desc">Countries you haven't found yet come up first.</span>
+              </button>
+              <button
+                type="button"
+                class="mode-btn"
+                :class="{ active: !focusUndiscovered }"
+                @click="focusUndiscovered = false"
+              >
+                <span class="mode-title">All countries</span>
+                <span class="mode-desc">Any country can come up.</span>
+              </button>
+            </div>
           </section>
         </div>
 
-        <aside id="boarding-pass">
+        <aside id="summary">
           <div>
-            <div class="pass-top">
-              <span class="pass-pill">YOUR BOARDING PASS</span>
-            </div>
-
-            <h2>Next stop:<br />flag mastery.</h2>
+            <h2>Summary</h2>
 
             <div class="summary-list">
               <div class="summary-row">
-                <span class="summary-label">Destination</span>
+                <span class="summary-label">Continents</span>
                 <span class="summary-value">{{ destinationText }}</span>
               </div>
               <div class="summary-row">
-                <span class="summary-label">Countries in the pool</span>
-                <span class="summary-value">195</span>
+                <span class="summary-label">Countries</span>
+                <span class="summary-value">{{ poolText }}</span>
               </div>
               <div class="summary-row">
                 <span class="summary-label">Questions</span>
                 <span class="summary-value">{{ questions }}</span>
               </div>
               <div class="summary-row">
-                <span class="summary-label">Estimated time</span>
+                <span class="summary-label">Time</span>
                 <span class="summary-value">{{ estimatedTime }}</span>
               </div>
             </div>
           </div>
 
-          <div class="pass-footer">
+          <div class="summary-footer">
             <button
               type="button"
               class="btn-solid full-width"
-              :disabled="isStarting"
+              :disabled="isStarting || notEnoughCountries"
               @click="startQuiz"
             >
-              {{ isStarting ? 'Creating quiz…' : "Let's play! →" }}
+              {{ isStarting ? 'Creating…' : 'Start quiz' }}
             </button>
-            <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
-            <p class="pass-hint">Choose the country that matches each flag.</p>
+            <p v-if="notEnoughCountries" class="step-error" role="alert">
+              Only {{ poolSize }} countries here. Pick fewer questions or more continents.
+            </p>
           </div>
         </aside>
       </div>
@@ -195,7 +242,6 @@ const estimatedTime = computed(() => {
 </template>
 
 <style scoped>
-
 #quiz-setup {
   min-height: 100vh;
   background-color: #f7f7f5;
@@ -211,15 +257,6 @@ const estimatedTime = computed(() => {
 
 #header {
   margin-bottom: 32px;
-}
-
-#title-one {
-  font-size: 12px;
-  font-weight: 800;
-  color: #6d28d9;
-  margin-bottom: 8px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
 }
 
 #header h1 {
@@ -287,17 +324,43 @@ const estimatedTime = computed(() => {
   background-color: #dbeafe;
 }
 
-.optional-tag {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #888;
-  letter-spacing: 0.5px;
+.badge-green {
+  background-color: #bbf7d0;
 }
 
-.step-subtitle {
+#mode-selection {
+  display: flex;
+  gap: 14px;
+}
+
+.mode-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  text-align: left;
+  border-radius: 12px;
+  border: 2px solid #e5e0d8;
+  background-color: #f8f5ef;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mode-btn.active {
+  border-color: #6d28d9;
+  background-color: #e7deff;
+}
+
+.mode-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.mode-desc {
+  font-size: 0.85rem;
   color: #666;
-  font-size: 0.95rem;
-  margin: -8px 0 16px 0;
 }
 
 .step-note {
@@ -306,17 +369,39 @@ const estimatedTime = computed(() => {
   margin: 16px 0 0 0;
 }
 
-.all-regions-row {
+.step-error {
+  color: #b91c1c;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 12px 0 0 0;
+}
+
+.all-continents-row {
   margin-bottom: 12px;
 }
 
-#region-selection {
+#continent-selection {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
 
-.region-btn {
+.country-count {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background-color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #666;
+}
+
+.btn-solid:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.continent-btn {
   padding: 8px 16px;
   border-radius: 10px;
   border: 2px solid #e5e0d8;
@@ -328,7 +413,7 @@ const estimatedTime = computed(() => {
   transition: all 0.15s ease;
 }
 
-.region-btn.active {
+.continent-btn.active {
   border-color: #6d28d9;
   background-color: #e7deff;
   color: #111827;
@@ -358,13 +443,7 @@ const estimatedTime = computed(() => {
   color: #111827;
 }
 
-.default-tag {
-  font-size: 0.7rem;
-  font-weight: 800;
-  margin-left: 4px;
-}
-
-#boarding-pass {
+#summary {
   flex: 1;
   background-color: #e7deff;
   border: 2px solid #111827;
@@ -376,30 +455,9 @@ const estimatedTime = computed(() => {
   box-shadow: 3px 3px 0 #111827;
 }
 
-.pass-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.pass-pill {
-  background-color: #ffffff;
-  border: 1.5px solid #111827;
-  border-radius: 20px;
-  padding: 4px 12px;
-  font-size: 0.7rem;
+#summary h2 {
+  font-size: 1.35rem;
   font-weight: 800;
-  letter-spacing: 0.5px;
-}
-
-.pass-icon {
-  font-size: 1.3rem;
-}
-
-#boarding-pass h2 {
-  font-size: 2.2rem;
-  font-weight: 900;
   color: #111827;
   line-height: 1.1;
   margin: 0 0 28px 0;
@@ -415,7 +473,6 @@ const estimatedTime = computed(() => {
 .summary-row {
   display: flex;
   justify-content: space-between;
-  align-items: center;
   font-size: 0.9rem;
 }
 
@@ -430,7 +487,7 @@ const estimatedTime = computed(() => {
   text-align: right;
 }
 
-.pass-footer {
+.summary-footer {
   margin-top: 40px;
   padding-top: 20px;
   border-top: 1px solid #d0c2f2;
@@ -446,7 +503,9 @@ const estimatedTime = computed(() => {
   border-radius: 12px;
   box-shadow: 3px 3px 0 #111827;
   cursor: pointer;
-  transition: transform 0.1s, box-shadow 0.1s;
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s;
 }
 
 .btn-solid:active {
@@ -458,19 +517,12 @@ const estimatedTime = computed(() => {
   width: 100%;
 }
 
-.pass-hint {
-  text-align: center;
-  font-size: 0.8rem;
-  color: #666;
-  margin: 12px 0 0 0;
-}
-
 @media (max-width: 768px) {
   #setup-layout {
     flex-direction: column;
   }
 
-  #boarding-pass {
+  #summary {
     flex: auto;
   }
 
@@ -480,6 +532,10 @@ const estimatedTime = computed(() => {
 
   #question-selection {
     flex-wrap: wrap;
+  }
+
+  #mode-selection {
+    flex-direction: column;
   }
 }
 </style>
