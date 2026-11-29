@@ -7,77 +7,62 @@ defineProps({
 })
 </script>
 
-<template>
-  <div class="country-card">
-    <span class="continent-tag">{{ country.region }}</span>
-
+<template>     
+  <RouterLink
+    :to="'/countries/' + country.id"
+    class="country-card clickable"
+  >
     <div class="flag-container">
       <img :src="country.flag_url_svg" :alt="country.name" class="flag-img" />
     </div>
 
     <div class="card-body">
       <h3 class="country-name">{{ country.name }}</h3>
-      <p class="country-info">Capital City : {{ country.capitals?.[0]?.name || 'N/A' }}</p>
-
-      <div class="card-footer">
-        <span class="status-badge new">
-          New territory
-        </span>
-        
-        <RouterLink
-          :to="'/countries/' + country.id"
-          class="button-primary button-small"
-        >
-          Explore
-        </RouterLink>
-      </div>
-    </div>
+      <p class="country-info">
+        {{ country.capitals?.[0]?.name || 'N/A' }} · {{ country.region }}
+      </p>
+        <span
+          class="status-badge"
+          :class="country.mastered ? 'discovered' : 'new'"
+          >
+            {{ country.mastered ? 'Discovered' : 'New Country' }}
+      </span>
   </div>
+ </RouterLink>
 </template>
 
 <style scoped>
 .country-card {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   background: #ffffff;
   border: 2px solid #111827;
   border-radius: 16px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  box-shadow: 4px 4px 0px #111827;
-  transition: transform 0.2s;
-  position: relative;
+  color: inherit;
+  text-decoration: none;
 }
 
 .country-card:hover {
   transform: translateY(-4px);
 }
 
-.continent-tag {
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #4b5563;
-  margin-bottom: 12px;
-  display: block;
-}
-
 .flag-container {
   width: 100%;
-  height: 120px;
-  border: 2px solid #111827;
-  border-radius: 10px;
+  height: 155px;
+  margin: 0;
   overflow: hidden;
-  margin-bottom: 16px;
-  background-color: #f3f4f6;
+  background-color: #dceefa;
 }
 
 .flag-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 8px;
+  padding: 14px;
 }
 
 .country-name {
@@ -90,20 +75,7 @@ defineProps({
 .country-info {
   font-size: 0.85rem;
   color: #6b7280;
-  margin: 0 0 16px 0;
-}
-
-.card-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-top: 1px solid #f3f4f6;
-  padding-top: 12px;
-}
-
-.status-badge {
-  font-size: 0.75rem;
-  font-weight: 600;
+  margin: 0 0 10px 0;
 }
 
 .status-badge.discovered {
@@ -114,4 +86,31 @@ defineProps({
   color: #7047EB;
 }
 
+
+.card-body{
+  flex: 1;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-badge.discovered:before {
+    content: '✓';
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 9px;
+}
 </style>

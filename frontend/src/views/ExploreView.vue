@@ -1,66 +1,75 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { request } from '../utils/request.js'
 import CountryCard from '../components/CountryCard.vue'
 import PageHeader from '../components/PageHeader.vue'
 
 const countries = ref([])
-const meta = ref({})
+const totalCountries = ref(0)
 const currentPage = ref(1)
 const loading = ref(true)
 const LIMIT = 8
 const searchQuery = ref('')
+const appliedSearchQuery =ref('')
 const continents = ['Africa', 'Asia', 'Europe', 'North America', 'Oceania', 'South America']
 const selectedContinent = ref('')
 
-async function fetchCountries(page = 1) {
+const filteredCountries = computed(() => {
+  const query = appliedSearchQuery.value.toLowerCase()
+
+  return countries.value.filter(country => {
+    const matchesSearch = 
+      !query ||
+      [country.name, country.official_name, country.iso2].some(value => value?.toLowerCase().includes(query))
+    
+    const matchesContinent = 
+      !selectedContinent.value ||
+      (country.continents ?? []).includes(selectedContinent.value)
+    
+    return matchesSearch && matchesContinent  
+  })
+})
+
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(filteredCountries.value.length / LIMIT)),
+)
+
+const paginatedCountries = computed(() => {
+  const start = (currentPage.value - 1) * LIMIT
+  return filteredCountries.value.slice(start, start + LIMIT)
+})
+
+async function fetchCountries() {
   loading.value = true
-  try {
-    const params = new URLSearchParams({
-      page,
-      limit: LIMIT,
-    })
-
-    const query = searchQuery.value.trim()
-    if(query){
-      params.set('q',query)
-    }
-
-    if (selectedContinent.value){
-      params.set('continent',selectedContinent.value)
-    }
-
-    const result = await request(`/countries?${params}`)
-    meta.value = result.meta
+  try{
+    const result = await request('/countries/all')
     countries.value = result.data
-
-  } catch (error) {
-    console.error('Error loading countries:', error)
-  } finally {
+    totalCountries.value = result.data.length
+  } catch(error){
+    console.error('Error loading countries: ',error)
+  }finally{
     loading.value = false
   }
 }
 
 function searchCountries() {
+  appliedSearchQuery.value = searchQuery.value.trim().toLowerCase()
   currentPage.value = 1
-  fetchCountries(currentPage.value)
 }
 
 function nextPage() {
-  if (currentPage.value < meta.value.totalPages) {
+  if (currentPage.value < totalPages.value) {
     currentPage.value++
-    fetchCountries(currentPage.value)
   }
 }
 function prevPage() {
   if (currentPage.value > 1) {
     currentPage.value--
-    fetchCountries(currentPage.value)
   }
 }
 
 onMounted(() => {
-  fetchCountries(currentPage.value)
+  fetchCountries()
 })
 </script>
 
@@ -73,7 +82,7 @@ onMounted(() => {
         <div class="discoveries-card">
           <div class="discovery-info">
             <span class="discovery-label">YOUR DISCOVERIES</span>
-            <span class="discovery-score">/{{ meta.total }}</span>
+            <span class="discovery-score">/{{ totalCountries }}</span>
           </div>
         </div>
       </PageHeader>
@@ -114,9 +123,9 @@ onMounted(() => {
       </div>
 
       <div v-else>
-        <div v-if="countries.length > 0" class="countries-grid">
+        <div v-if="paginatedCountries.length > 0" class="countries-grid">
           <CountryCard 
-            v-for="country in countries"
+            v-for="country in paginatedCountries"
             :key="country.id"
             :country="country"/>
         </div>
@@ -125,7 +134,7 @@ onMounted(() => {
         </div>
       </div>
   </div>
-  <div class="pagination-controls" v-if="meta.totalPages > 1">
+  <div class="pagination-controls" v-if="totalPages > 1">
     <button 
         @click="prevPage" 
         :disabled="currentPage <= 1"
@@ -133,11 +142,11 @@ onMounted(() => {
         ← Previous
     </button>
 
-    <span class="page-info">Page {{ currentPage }} / {{ meta.totalPages }}</span>
+    <span class="page-info">Page {{ currentPage }} / {{ totalPages }}</span>
 
     <button 
         @click="nextPage" 
-        :disabled="currentPage >= meta.totalPages"
+        :disabled="currentPage >= totalPages"
         class="button-secondary button-small">
         Next →
     </button>
