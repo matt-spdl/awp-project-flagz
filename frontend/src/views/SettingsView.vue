@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { clearSession, currentUser } from '../composables/auth.js'
@@ -20,6 +20,15 @@ const form = reactive({
   currentPassword: '',
   delete_currentPassword: '',
 })
+
+const passwordRequirements = computed(() => [
+  { label: 'At least 8 characters', valid: form.password.length >= 8 },
+  { label: 'No more than 72 characters', valid: form.password.length <= 72 },
+  { label: 'An uppercase letter', valid: /[A-Z]/.test(form.password) },
+  { label: 'A lowercase letter', valid: /[a-z]/.test(form.password) },
+  { label: 'A number', valid: /[0-9]/.test(form.password) },
+  { label: 'A special character', valid: /[^A-Za-z0-9]/.test(form.password) },
+])
 
 async function updateProfile(){
     errorMessage.value = ''
@@ -100,6 +109,16 @@ async function deleteAccount(){
             <div class="form-group">
             <label for="password">New Password:</label>
             <input type="password" id="password" v-model="form.password" placeholder="Enter New Password"/>
+            <ul v-if="form.password" class="password-requirements">
+              <li
+                v-for="requirement in passwordRequirements"
+                :key="requirement.label"
+                :class="{ 'is-valid': requirement.valid }"
+              >
+                <span aria-hidden="true">{{ requirement.valid ? '✓' : '○' }}</span>
+                {{ requirement.label }}
+              </li>
+            </ul>
             <label for="current_password">Current Password:</label>
             <input type="password" id="current_password" v-model="form.currentPassword"/>
             </div>
@@ -182,6 +201,29 @@ async function deleteAccount(){
 .form-group input:focus {
   outline: 3px solid #c4b5fd;
   outline-offset: 2px;
+}
+
+.password-requirements {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.password-requirements li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+.password-requirements li.is-valid {
+  color: #15803d;
 }
 
 .profile-delete p {

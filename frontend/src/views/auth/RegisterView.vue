@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import FormError from '../../components/FormError.vue'
 import { useToast } from 'vue-toastification'
@@ -11,6 +11,14 @@ const router = useRouter()
 const toast = useToast()
 const isLoading = ref(false)
 const form = reactive({ username: '', display_name: '', password: '', confirmPassword: '' })
+const passwordRequirements = computed(() => [
+  {label: 'At least 8 characters', valid: form.password.length >= 8 },
+  { label: 'No more than 72 characters', valid: form.password.length <= 72 },
+  { label: 'An uppercase letter', valid: /[A-Z]/.test(form.password) },
+  { label: 'A lowercase letter', valid: /[a-z]/.test(form.password) },
+  { label: 'A number', valid: /[0-9]/.test(form.password) },
+  { label: 'A special character', valid: /[^A-Za-z0-9]/.test(form.password) },
+])
 const errorMessage = ref('')
 const errorDetails = ref([])
 
@@ -85,6 +93,16 @@ async function submit() {
             required
           />
         </div>
+                  <ul v-if="form.password" class="password-requirements">
+            <li
+              v-for="requirement in passwordRequirements"
+              :key="requirement.label"
+              :class="{ 'is-valid': requirement.valid }"
+            >
+              <span aria-hidden="true">{{ requirement.valid ? '✓' : '○' }}</span>
+              {{ requirement.label }}
+            </li>
+          </ul>
         <div>
           <label for="register-confirm-password">Confirm password</label>
           <input
@@ -231,5 +249,28 @@ a:focus-visible {
     min-height: 100vh;
     padding: 32px 24px;
   }
+}
+
+.password-requirements {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.password-requirements li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+.password-requirements li.is-valid {
+  color: #15803d;
 }
 </style>
