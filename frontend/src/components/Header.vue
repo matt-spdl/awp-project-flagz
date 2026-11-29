@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
   display: block;
   width: 100%;
   max-width: none;
-  padding: 0;
+  padding: 12px 0;
   margin: 0;
   box-sizing: border-box;
 }
