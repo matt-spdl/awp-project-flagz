@@ -21,12 +21,9 @@ defineProps({
       <p class="country-info">
         {{ country.capitals?.[0]?.name || 'N/A' }} · {{ country.region }}
       </p>
-        <span
-          class="status-badge"
-          :class="country.mastered ? 'discovered' : 'new'"
-          >
-            {{ country.mastered ? 'Discovered' : 'New Country' }}
-      </span>
+        <span v-if="country.mastered" class="status-badge discovered">
+          Discovered
+        </span>
   </div>
  </RouterLink>
 </template>
@@ -44,10 +41,6 @@ defineProps({
   border-radius: 16px;
   color: inherit;
   text-decoration: none;
-}
-
-.country-card:hover {
-  transform: translateY(-4px);
 }
 
 .flag-container {
@@ -81,11 +74,6 @@ defineProps({
 .status-badge.discovered {
   color: #15803d;
 }
-
-.status-badge.new {
-  color: #7047EB;
-}
-
 
 .card-body{
   flex: 1;
