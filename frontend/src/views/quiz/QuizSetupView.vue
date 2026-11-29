@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { request } from '../../utils/request.js'
+import PageHeader from '../../components/PageHeader.vue'
 
 const router = useRouter()
 const toast = useToast()
@@ -38,9 +39,7 @@ function toggleContinent(continentName) {
   }
 }
 
-// Number of countries the questions will be taken from.
-// A few countries are in two continents (Russia, Turkey...), so it can be slightly too high
-// when Europe and Asia are both included.
+// The number of countries the questions will be taken from.
 const poolSize = computed(() => {
   let total = 0
 
@@ -57,13 +56,12 @@ const poolSize = computed(() => {
 })
 
 const poolText = computed(() => {
-  if (isLoadingContinents.value) return '…'
+  if (isLoadingContinents.value) return '...'
   // The continents could not be loaded: we don't know the number of countries
-  if (continents.value.length === 0) return '—'
+  if (continents.value.length === 0) return '-'
   return poolSize.value
 })
 
-// The API refuses a quiz with more questions than countries, so we warn the user before
 const notEnoughCountries = computed(() => {
   return continents.value.length > 0 && poolSize.value < questions.value
 })
@@ -73,8 +71,8 @@ async function startQuiz() {
 
   isStarting.value = true
 
-  // No continent selected means the whole world: we just don't send the field
   const body = {
+    // No continent selected means the all world, we don't need to send the field
     question_count: questions.value,
     focus_undiscovered: focusUndiscovered.value,
   }
@@ -104,178 +102,142 @@ const estimatedTime = computed(() => {
 </script>
 
 <template>
-  <div id="quiz-setup">
-    <div id="quiz-setup-content">
-      <section id="header">
-        <h1>New quiz</h1>
-        <p id="subtitle">Guess the country from its flag.</p>
-      </section>
+  <div class="container">
+    <PageHeader title="New quiz" subtitle="Guess the country from its flag." />
 
-      <div id="setup-layout">
-        <div id="steps-column">
-          <section id="continents" class="step-card">
-            <div class="step-header">
-              <span class="step-badge badge-orange">01</span>
-              <h2>Continents</h2>
-            </div>
-
-            <p v-if="isLoadingContinents" class="step-note">Loading…</p>
-
-            <template v-else>
-              <div class="all-continents-row">
-                <button
-                  type="button"
-                  class="continent-btn"
-                  :class="{ active: selectedContinents.length === 0 }"
-                  @click="selectedContinents = []"
-                >
-                  Whole world
-                </button>
-              </div>
-
-              <div id="continent-selection">
-                <button
-                  v-for="continent in continents"
-                  :key="continent.name"
-                  type="button"
-                  class="continent-btn"
-                  :class="{ active: selectedContinents.includes(continent.name) }"
-                  @click="toggleContinent(continent.name)"
-                >
-                  {{ continent.name }}
-                  <span class="country-count">{{ continent.country_count }}</span>
-                </button>
-              </div>
-            </template>
-          </section>
-
-          <section id="questions" class="step-card">
-            <div class="step-header">
-              <span class="step-badge badge-blue">02</span>
-              <h2>Number of questions</h2>
-            </div>
-
-            <div id="question-selection">
-              <button
-                v-for="count in [5, 10, 20, 30]"
-                :key="count"
-                type="button"
-                class="question-btn"
-                :class="{ active: questions === count }"
-                @click="questions = count"
-              >
-                {{ count }}
-              </button>
-            </div>
-          </section>
-
-          <section id="mode" class="step-card">
-            <div class="step-header">
-              <span class="step-badge badge-green">03</span>
-              <h2>Countries</h2>
-            </div>
-
-            <div id="mode-selection">
-              <button
-                type="button"
-                class="mode-btn"
-                :class="{ active: focusUndiscovered }"
-                @click="focusUndiscovered = true"
-              >
-                <span class="mode-title">New countries first</span>
-                <span class="mode-desc">Countries you haven't found yet come up first.</span>
-              </button>
-              <button
-                type="button"
-                class="mode-btn"
-                :class="{ active: !focusUndiscovered }"
-                @click="focusUndiscovered = false"
-              >
-                <span class="mode-title">All countries</span>
-                <span class="mode-desc">Any country can come up.</span>
-              </button>
-            </div>
-          </section>
-        </div>
-
-        <aside id="summary">
-          <div>
-            <h2>Summary</h2>
-
-            <div class="summary-list">
-              <div class="summary-row">
-                <span class="summary-label">Continents</span>
-                <span class="summary-value">{{ destinationText }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-label">Countries</span>
-                <span class="summary-value">{{ poolText }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-label">Questions</span>
-                <span class="summary-value">{{ questions }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-label">Time</span>
-                <span class="summary-value">{{ estimatedTime }}</span>
-              </div>
-            </div>
+    <div id="setup-layout">
+      <div id="steps-column">
+        <section id="continents" class="card">
+          <div class="step-header">
+            <span class="step-badge">1</span>
+            <h2 class="card-title">Continents</h2>
           </div>
 
-          <div class="summary-footer">
+          <p v-if="isLoadingContinents" class="text-small">Loading...</p>
+
+          <template v-else>
+            <div class="all-continents-row">
+              <button
+                type="button"
+                class="continent-btn clickable"
+                :class="{ active: selectedContinents.length === 0 }"
+                @click="selectedContinents = []"
+              >
+                Whole world
+              </button>
+            </div>
+
+            <div id="continent-selection">
+              <button
+                v-for="continent in continents"
+                :key="continent.name"
+                type="button"
+                class="continent-btn clickable"
+                :class="{ active: selectedContinents.includes(continent.name) }"
+                @click="toggleContinent(continent.name)"
+              >
+                {{ continent.name }}
+                <span class="country-count">{{ continent.country_count }}</span>
+              </button>
+            </div>
+          </template>
+        </section>
+
+        <section id="questions" class="card">
+          <div class="step-header">
+            <span class="step-badge">2</span>
+            <h2 class="card-title">Number of questions</h2>
+          </div>
+
+          <div id="question-selection">
+            <button
+              v-for="count in [5, 10, 20, 30]"
+              :key="count"
+              type="button"
+              class="question-btn clickable"
+              :class="{ active: questions === count }"
+              @click="questions = count"
+            >
+              {{ count }}
+            </button>
+          </div>
+        </section>
+
+        <section id="mode" class="card">
+          <div class="step-header">
+            <span class="step-badge">3</span>
+            <h2 class="card-title">Countries</h2>
+          </div>
+
+          <div id="mode-selection">
             <button
               type="button"
-              class="btn-solid full-width"
-              :disabled="isStarting || notEnoughCountries"
-              @click="startQuiz"
+              class="mode-btn clickable"
+              :class="{ active: focusUndiscovered }"
+              @click="focusUndiscovered = true"
             >
-              {{ isStarting ? 'Creating…' : 'Start quiz' }}
+              <span class="mode-title">New countries first</span>
+              <span class="text-small">Countries you haven't found yet come up first.</span>
             </button>
-            <p v-if="notEnoughCountries" class="step-error" role="alert">
-              Only {{ poolSize }} countries here. Pick fewer questions or more continents.
-            </p>
+            <button
+              type="button"
+              class="mode-btn clickable"
+              :class="{ active: !focusUndiscovered }"
+              @click="focusUndiscovered = false"
+            >
+              <span class="mode-title">All countries</span>
+              <span class="text-small">Any country can come up.</span>
+            </button>
           </div>
-        </aside>
+        </section>
       </div>
+
+      <aside id="summary" class="card">
+        <div>
+          <h2 class="card-title summary-title">Summary</h2>
+
+          <div class="summary-list">
+            <div class="summary-row">
+              <span class="summary-label">Continents</span>
+              <span class="summary-value">{{ destinationText }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Countries</span>
+              <span class="summary-value">{{ poolText }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Questions</span>
+              <span class="summary-value">{{ questions }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Time</span>
+              <span class="summary-value">{{ estimatedTime }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-footer">
+          <button
+            type="button"
+            class="start-btn clickable"
+            :disabled="isStarting || notEnoughCountries"
+            @click="startQuiz"
+          >
+            {{ isStarting ? 'Creating…' : 'Start quiz' }}
+          </button>
+          <p v-if="notEnoughCountries" class="text-error" role="alert">
+            Only {{ poolSize }} countries here. Pick fewer questions or more continents.
+          </p>
+        </div>
+      </aside>
     </div>
   </div>
 </template>
 
 <style scoped>
-#quiz-setup {
-  min-height: 100vh;
-  background-color: #f7f7f5;
-}
-
-#quiz-setup-content {
-  width: 100%;
-  max-width: 1200px;
-  box-sizing: border-box;
-  margin: 0 auto;
-  padding: 32px 24px;
-}
-
-#header {
-  margin-bottom: 32px;
-}
-
-#header h1 {
-  font-weight: 800;
-  font-size: 2.2rem;
-  color: #111827;
-  margin: 0 0 8px 0;
-  letter-spacing: -1px;
-}
-
-#subtitle {
-  color: #666;
-  font-size: 1.05rem;
-  margin: 0;
-}
-
 #setup-layout {
   display: flex;
-  gap: 28px;
+  gap: 24px;
   align-items: stretch;
 }
 
@@ -286,46 +248,81 @@ const estimatedTime = computed(() => {
   gap: 24px;
 }
 
-.step-card {
-  background-color: #ffffff;
-  border: 2px solid #111827;
-  border-radius: 16px;
-  padding: 28px;
-  box-shadow: 3px 3px 0 #111827;
-}
-
 .step-header {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
-.step-header h2 {
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: #111827;
+.step-header .card-title {
   margin: 0;
 }
 
 .step-badge {
-  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 100px;
   font-weight: 800;
-  padding: 4px 10px;
-  border-radius: 20px;
-  color: #111827;
+  color: var(--accent-contrast);
+  background-color: var(--accent-base);
 }
 
-.badge-orange {
-  background-color: #fed7aa;
+/* Option buttons (the raised border comes from .clickable): light, purple when selected */
+.continent-btn,
+.question-btn,
+.mode-btn {
+  background-color: var(--color-soft);
+  color: var(--color-ink);
 }
 
-.badge-blue {
-  background-color: #dbeafe;
+.continent-btn.active,
+.question-btn.active,
+.mode-btn.active {
+  background-color: var(--primary-bg-muted);
 }
 
-.badge-green {
-  background-color: #bbf7d0;
+.all-continents-row {
+  margin-bottom: 12px;
+}
+
+#continent-selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.continent-btn {
+  padding: 8px 16px;
+  border-radius: var(--radius-small);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.country-count {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: var(--radius-small);
+  background-color: var(--color-surface);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+
+#question-selection {
+  display: flex;
+  gap: 14px;
+}
+
+.question-btn {
+  flex: 1;
+  padding: 16px;
+  border-radius: 12px;
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 
 #mode-selection {
@@ -341,127 +338,22 @@ const estimatedTime = computed(() => {
   padding: 16px;
   text-align: left;
   border-radius: 12px;
-  border: 2px solid #e5e0d8;
-  background-color: #f8f5ef;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.mode-btn.active {
-  border-color: #6d28d9;
-  background-color: #e7deff;
 }
 
 .mode-title {
-  font-size: 1rem;
   font-weight: 700;
-  color: #111827;
-}
-
-.mode-desc {
-  font-size: 0.85rem;
-  color: #666;
-}
-
-.step-note {
-  color: #777;
-  font-size: 0.85rem;
-  margin: 16px 0 0 0;
-}
-
-.step-error {
-  color: #b91c1c;
-  font-size: 0.85rem;
-  font-weight: 600;
-  margin: 12px 0 0 0;
-}
-
-.all-continents-row {
-  margin-bottom: 12px;
-}
-
-#continent-selection {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.country-count {
-  margin-left: 6px;
-  padding: 1px 7px;
-  border-radius: 10px;
-  background-color: #ffffff;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #666;
-}
-
-.btn-solid:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.continent-btn {
-  padding: 8px 16px;
-  border-radius: 10px;
-  border: 2px solid #e5e0d8;
-  background-color: #f8f5ef;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #333;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.continent-btn.active {
-  border-color: #6d28d9;
-  background-color: #e7deff;
-  color: #111827;
-}
-
-#question-selection {
-  display: flex;
-  gap: 14px;
-}
-
-.question-btn {
-  flex: 1;
-  padding: 16px;
-  border-radius: 12px;
-  border: 2px solid #e5e0d8;
-  background-color: #f8f5ef;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #111827;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.question-btn.active {
-  border-color: #6d28d9;
-  background-color: #e7deff;
-  color: #111827;
 }
 
 #summary {
+  --card-background: var(--primary-bg-subtle);
   flex: 1;
-  background-color: #e7deff;
-  border: 2px solid #111827;
-  border-radius: 16px;
-  padding: 28px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 3px 3px 0 #111827;
 }
 
-#summary h2 {
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: #111827;
-  line-height: 1.1;
-  margin: 0 0 28px 0;
-  letter-spacing: -0.5px;
+.summary-title {
+  margin-bottom: 28px;
 }
 
 .summary-list {
@@ -477,44 +369,34 @@ const estimatedTime = computed(() => {
 }
 
 .summary-label {
-  color: #666;
+  color: var(--color-muted);
   font-weight: 500;
 }
 
 .summary-value {
-  color: #111827;
   font-weight: 700;
   text-align: right;
+  color: var(--color-ink);
 }
 
 .summary-footer {
   margin-top: 40px;
   padding-top: 20px;
-  border-top: 1px solid #d0c2f2;
+  border-top: 1px solid var(--primary-border);
 }
 
-.btn-solid {
-  background-color: #6d28d9;
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 1rem;
-  padding: 14px 24px;
-  border: 2px solid #111827;
-  border-radius: 12px;
-  box-shadow: 3px 3px 0 #111827;
-  cursor: pointer;
-  transition:
-    transform 0.1s,
-    box-shadow 0.1s;
+.summary-footer .text-error {
+  margin: 12px 0 0 0;
 }
 
-.btn-solid:active {
-  transform: translateY(4px);
-  box-shadow: 0 0 0 #111827;
-}
-
-.full-width {
+.start-btn {
   width: 100%;
+  padding: 14px 24px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--primary-contrast);
+  background-color: var(--primary-base);
+  border-radius: 12px;
 }
 
 @media (max-width: 768px) {
@@ -524,10 +406,6 @@ const estimatedTime = computed(() => {
 
   #summary {
     flex: auto;
-  }
-
-  #header h1 {
-    font-size: clamp(1.8rem, 8vw, 2.2rem);
   }
 
   #question-selection {

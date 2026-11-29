@@ -40,7 +40,6 @@ onMounted(loadQuiz)
                     </div>
 
                     <div class="hero-copy">
-                        <p class="eyebrow">QUIZ COMPLETE</p>
                         <h1>Quiz results</h1>
                         <div class="quiz-pills">
                             <span>
@@ -176,14 +175,6 @@ onMounted(loadQuiz)
   font-size: 0.65rem;
   font-weight: 800;
   text-transform: uppercase;
-}
-
-.eyebrow {
-  margin: 0 0 6px;
-  color: #6d28d9;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
 }
 
 .hero-copy h1 {

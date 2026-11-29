@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { request } from '../utils/request.js'
 import CountryCard from '../components/CountryCard.vue'
-
+import PageHeader from '../components/PageHeader.vue'
 
 const countries = ref([])
 const meta = ref({})
@@ -65,23 +65,18 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="explore-view">
-  <div class="explore-page">
-      <header class="explore-header">
-          <div class="header-content">
-              <div class="header-text">
-                  <span class="subtitle">THE COUNTRY ATLAS</span>
-                  <h1>A whole world to get to know.</h1>
-                  <p>Find a flag, meet a country, collect knowledge!</p>
-              </div>
-              <div class="discoveries-card">
-                  <div class="discovery-info">
-                      <span class="discovery-label">YOUR DISCOVERIES</span>
-                      <span class="discovery-score">/{{ meta.total }}</span>
-                  </div>
-              </div>
+  <div class="container">
+      <PageHeader
+        title="A whole world to get to know."
+        subtitle="Find a flag, meet a country, collect knowledge!"
+      >
+        <div class="discoveries-card">
+          <div class="discovery-info">
+            <span class="discovery-label">YOUR DISCOVERIES</span>
+            <span class="discovery-score">/{{ meta.total }}</span>
           </div>
-      </header>
+        </div>
+      </PageHeader>
       <form class="search-bar" @submit.prevent="searchCountries">
           <input
             v-model="searchQuery"
@@ -147,54 +142,9 @@ onMounted(() => {
         Next →
     </button>
   </div>
-  </div>
 </template>
 
-
-
 <style scoped>
-.explore-view {
-  min-height: 100vh;
-  background-color: #f7f7f5;
-}
-
-.explore-page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 32px 24px;
-}
-
-.explore-header {
-  margin-bottom: 40px;
-}
-
-.header-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-}
-
-.subtitle {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #6d28d9;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.header-text h1 {
-  font-size: 2.2rem;
-  font-weight: 800;
-  color: #111827;
-  margin: 8px 0 12px 0;
-  line-height: 1.2;
-}
-
-.header-text p {
-  color: #4b5563;
-  font-size: 0.95rem;
-}
 
 .discoveries-card {
   background-color: #d9f99d; 

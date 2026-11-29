@@ -45,7 +45,6 @@ async function submit() {
   <div class="auth-page">
     <aside class="auth-brand-panel">
       <div class="brand-copy">
-        <p class="brand-kicker">THE COUNTRY ATLAS</p>
         <h1>Atlas</h1>
         <p class="brand-tagline">Explore the world, one flag at a time.</p>
       </div>
@@ -112,14 +111,6 @@ async function submit() {
 
 .brand-copy p {
   width: 100%;
-}
-
-.brand-kicker {
-  margin: 0 0 8px;
-  color: #6d28d9;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
 }
 
 .brand-copy h1 {

@@ -1,0 +1,176 @@
+:root {
+  --color-ink: hsl(0, 0%, 10%); /* titles and borders */
+  --color-text: hsl(0, 0%, 30%);
+  --color-muted: hsl(0, 0%, 50%);
+
+  /*
+    We should use directly the bootstrap colors :
+      --primary-base (#6c44e4)      
+      --primary-fg (#5833c4, purple text)
+      --primary-bg-muted (#ddd2f7)  
+      --primary-bg-subtle (#f0ebfc)
+      --primary-contrast (#ffffff, text on purple)
+      --accent-base (#c4f042)       
+      --accent-bg-muted (#e8f5b8)
+      --accent-contrast (#1b2400, text on lime)
+      --danger-fg (red text)
+  */
+
+  --color-page: #f7f7f5; /* body background */
+  --color-surface: #ffffff; /* card background */
+  --color-soft: #f8f5ef; /* options that are not selected */
+  --color-line: #e5e0d8; /* light borders */
+
+  --border: 2px solid var(--color-ink);
+  --radius: 16px;
+  --radius-small: 10px;
+  --shadow: 0 3px 0 var(--color-ink);
+
+  /* Title sizes */
+  --font-size-h1: 2.2rem;
+  --font-size-h2: 1.6rem;
+  --font-size-h3: 1.35rem;
+  --font-size-h4: 1.125rem;
+  --font-size-h5: 1rem;
+  --font-size-h6: 0.875rem;
+}
+
+body {
+  background-color: var(--color-page);
+  color: var(--color-text);
+}
+
+/* Layout */
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+/* Titles */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0 0 0.5em 0;
+  line-height: 1.2;
+  color: var(--color-ink);
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+  font-weight: 800;
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+  font-weight: 800;
+}
+
+h3 {
+  font-size: var(--font-size-h3);
+  font-weight: 800;
+}
+
+h4 {
+  font-size: var(--font-size-h4);
+  font-weight: 700;
+}
+
+h5 {
+  font-size: var(--font-size-h5);
+  font-weight: 700;
+}
+
+h6 {
+  font-size: var(--font-size-h6);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Text */
+
+.page-subtitle {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--color-muted);
+}
+
+.text-small {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.text-error {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--danger-fg);
+}
+
+/* Cards */
+
+/*
+  To change the color of a card change --card-background :
+    #summary { --card-background: var(--primary-bg-subtle); }
+*/
+.card {
+  display: block;
+  padding: 24px;
+  background-color: var(--card-background, var(--color-surface));
+  border: none;
+  border-radius: var(--radius);
+}
+
+.card-title {
+  margin: 0 0 16px 0;
+  font-size: var(--font-size-h4);
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+/* Clickable elements */
+
+.clickable {
+  border: var(--border);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.1s ease;
+}
+
+.clickable:hover:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 var(--color-ink);
+}
+
+.clickable:active:not(:disabled),
+.clickable.active,
+.clickable.active:hover {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+.clickable:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Smaller big titles on phones */
+@media (max-width: 768px) {
+  :root {
+    --font-size-h1: clamp(1.8rem, 8vw, 2.2rem);
+    --font-size-h2: 1.5rem;
+  }
+
+  .container {
+    padding: 24px 16px;
+  }
+}

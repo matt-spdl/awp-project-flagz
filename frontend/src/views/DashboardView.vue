@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { currentUser } from '../composables/auth'
 import { request } from '../utils/request.js'
 import {useRouter } from 'vue-router'
+import PageHeader from '../components/PageHeader.vue'
 
 const router = useRouter()
 const quizzes = ref([])
@@ -106,19 +107,15 @@ onMounted(loadQuizzes)
 </script>
 
 <template>
-  <div id="dashboard">
-    <div id="dashboard-content">
-      <section id="header">
-        <div>
-          <p id="title-one">YOUR ADVENTURE LOG</p>
-          <h1>Hey {{ currentUser?.display_name || 'User' }}, ready to roam?</h1>
-          <p id="subtitle">A little curiosity goes a long way. Let's put it on the map.</p>
-        </div>
+  <div class="container">
+      <PageHeader
+        :title="`Hey ${currentUser?.display_name || 'User'}, ready to roam?`"
+        subtitle="A little curiosity goes a long way. Let's put it on the map."
+      >
         <span id="date">{{ today }}</span>
-      </section>
+      </PageHeader>
 
       <section id="hero">
-        <p>YOUR DAILY DOSE OF DISCOVERY</p>
         <h2>Big world.<br>Bigger brain energy.</h2>
         <p class="hero-desc">One quiz. A world of possibilities.</p>
         <button class="btn-solid" @click="$router.push('/quiz/setup')">Play a quiz &rarr;</button>
@@ -201,48 +198,9 @@ onMounted(loadQuizzes)
         </table>
       </section>
     </div>
-  </div>
 </template>
 
 <style scoped>
-#dashboard {
-  background-color: #f7f7f5;
-}
-
-#dashboard-content {  
-  margin: 0 45px ;
-  padding: 45px 0;
-}
-
-#header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: 40px;
-}
-
-#title-one {
-  font-size: 12px;
-  font-weight: 700;
-  color: #6c44e4;
-  margin-bottom: 8px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-#header h1 {
-  font-weight: 700;
-  font-size: 3rem;
-  color: #1a1a1a;
-  margin: 0 0 8px 0;
-  letter-spacing: -1px;
-}
-
-#subtitle {
-  color: #555;
-  font-size: 1.1rem;
-  margin: 0;
-}
 
 #date {
   background-color: #ffffff;
@@ -259,15 +217,6 @@ onMounted(loadQuizzes)
   border: 3px solid #1a1a1a;
   background-color: #f0ebfc;
   border-radius: 16px;
-}
-
-#hero p:first-child {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 12px;
-  color: #1a1a1a;
 }
 
 #hero h2 {
