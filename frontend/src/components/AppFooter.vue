@@ -9,6 +9,7 @@ import logo from '../assets/images/flagz_logo.svg'
         <RouterLink to="/dashboard">Dashboard</RouterLink>
         <RouterLink to="/quiz/setup">Play</RouterLink>
         <RouterLink to="/explore">Countries</RouterLink>
+        <RouterLink to="/settings">Settings</RouterLink>
       </nav>
 
       <img :src="logo" alt="Flagz" class="footer-logo" />
